@@ -1,1 +1,58 @@
  
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Multiplayer Game</title>
+
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <!-- Root app container -->
+    <div id="app">
+      <!-- JOIN SCREEN -->
+      <section id="screen-join" class="screen active">
+        <h1>Join Game</h1>
+        <div class="panel">
+          <input
+            type="text"
+            id="player-name-input"
+            placeholder="Enter your name"
+            autocomplete="off"
+          />
+          <button id="join-button">Join</button>
+        </div>
+      </section>
+
+      <!-- LOBBY SCREEN -->
+      <section id="screen-lobby" class="screen hidden">
+        <h1>Lobby</h1>
+        <ul id="player-list"></ul>
+        <button id="ready-button">Ready</button>
+      </section>
+
+      <!-- GAME SCREEN -->
+      <section id="screen-game" class="screen hidden">
+        <!-- HUD -->
+        <div id="hud">
+          <div class="hud-item">Score: <span id="hud-score">0</span></div>
+          <div class="hud-item">Lives: <span id="hud-lives">3</span></div>
+          <div class="hud-item">Time: <span id="hud-timer">0</span></div>
+        </div>
+
+        <!-- Game root -->
+        <div id="game-root"></div>
+      </section>
+
+      <!-- PAUSE SCREEN -->
+      <section id="screen-pause" class="screen hidden">
+        <h1>Paused</h1>
+        <button id="resume-button">Resume</button>
+        <button id="quit-button">Quit</button>
+      </section>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

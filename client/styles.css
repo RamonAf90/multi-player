@@ -1,1 +1,176 @@
  
+/* Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  background-color: #0f0f0f;
+  color: #ffffff;
+}
+
+/* App root */
+#app {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Screens */
+.screen {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen.hidden {
+  display: none;
+}
+
+.screen h1 {
+  margin-bottom: 24px;
+  font-size: 32px;
+}
+
+/* Panels */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 240px;
+}
+
+/* Inputs */
+input {
+  padding: 10px 12px;
+  font-size: 16px;
+  background-color: #1c1c1c;
+  border: 1px solid #333;
+  color: #fff;
+}
+
+input:focus {
+  outline: none;
+  border-color: #666;
+}
+
+/* Buttons */
+button {
+  padding: 10px 12px;
+  font-size: 16px;
+  cursor: pointer;
+  background-color: #222;
+  color: #fff;
+  border: 1px solid #444;
+}
+
+button:hover {
+  background-color: #2a2a2a;
+}
+
+/* HUD */
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 16px;
+  background-color: rgba(0, 0, 0, 0.6);
+  padding: 8px 12px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+.hud-item {
+  font-size: 14px;
+}
+
+/* Game root */
+#game-root {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Game Grid */
+#game-grid {
+  position: relative;
+  background-color: #181818;
+  border: 2px solid #333;
+}
+
+/* Grid cells */
+.grid-cell {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #222;
+}
+
+/* Player */
+#player {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background-color: #4caf50;
+  z-index: 2;
+}
+
+/* Bomb */
+#bomb {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background-color: #d32f2f;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+/* explosion */
+
+.explosion {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  background-color: rgba(255, 165, 0, 0.8);
+  z-index: 3;
+  animation: explode 0.3s ease-out;
+}
+
+@keyframes explode {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+/* block */
+.block {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  z-index: 1;
+}
+
+.block.solid {
+  background-color: #555;
+}
+
+.block.destructible {
+  background-color: #8d6e63;
+}
+
