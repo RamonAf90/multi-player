@@ -7,10 +7,7 @@ import {
   stopRenderer,
 } from "./game/renderer.js";
 import { initHUD, updateHUD, resetHUD, setLives } from "./game/hud.js";
-import {
-  initDOMRenderer,
-  setPlayerPosition,
-} from "./game/domRenderer.js";
+import { initDOMRenderer, setPlayerPosition } from "./game/domRenderer.js";
 import {
   tryPlaceBomb,
   updateBomb,
@@ -24,7 +21,7 @@ import { initBlocks, getCell, CELL } from "./game/blocks.js";
 let gameRunning = false;
 let paused = false;
 
-// player cell position
+// player cell position (last committed)
 let cx = 1;
 let cy = 1;
 
@@ -45,18 +42,15 @@ const MOVE_SPEED = 6;
 document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
 
-  // -------- JOIN --------
   document.getElementById("join-button").addEventListener("click", () => {
     showScreen("lobby");
   });
 
-  // -------- LOBBY --------
   document.getElementById("ready-button").addEventListener("click", () => {
     showScreen("game");
     startGame();
   });
 
-  // -------- PAUSE --------
   document.getElementById("resume-button").addEventListener("click", () => {
     paused = false;
     resumeRenderer();
@@ -64,8 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   document.getElementById("quit-button").addEventListener("click", () => {
-    stopGame();
-    showScreen("join");
+    onGameEnd("quit");
   });
 });
 
@@ -77,7 +70,6 @@ function startGame() {
   gameRunning = true;
   paused = false;
 
-  // reset state
   cx = 1;
   cy = 1;
   tx = 1;
@@ -86,7 +78,6 @@ function startGame() {
   moveProgress = 0;
   lives = 3;
 
-  // init systems (ORDER MATTERS)
   initBlocks();
   initInput();
   initHUD();
@@ -110,6 +101,12 @@ function stopGame() {
   clearExplosion();
 }
 
+function onGameEnd(reason) {
+  console.log("Game ended:", reason);
+  stopGame();
+  showScreen("join");
+}
+
 /* ---------------- Movement ---------------- */
 
 function tryStartMove(dx, dy) {
@@ -124,6 +121,11 @@ function tryStartMove(dx, dy) {
   ty = ny;
   moveProgress = 0;
   moving = true;
+}
+
+function getPlayerCell() {
+  if (moving) return { x: tx, y: ty };
+  return { x: cx, y: cy };
 }
 
 /* ---------------- Game Loop ---------------- */
@@ -173,12 +175,13 @@ function gameLoop(dt) {
   // ---- EXPLOSION COLLISION ----
   const explosionCells = getExplosionCells();
   if (explosionCells.length > 0) {
-    const hit = explosionCells.some(
-      (cell) => cell.x === cx && cell.y === cy
-    );
+    const { x, y } = getPlayerCell();
+
+    const hit = explosionCells.some((cell) => cell.x === x && cell.y === y);
 
     if (hit) {
       onPlayerDeath();
+      // stop repeated deaths from the same explosion
       clearExplosion();
     }
   }
@@ -194,8 +197,7 @@ function onPlayerDeath() {
   setLives(lives);
 
   if (lives <= 0) {
-    stopGame();
-    showScreen("join");
+    onGameEnd("lose");
     return;
   }
 
@@ -205,5 +207,6 @@ function onPlayerDeath() {
   tx = 1;
   ty = 1;
   moving = false;
+  moveProgress = 0;
   setPlayerPosition(cx, cy);
 }

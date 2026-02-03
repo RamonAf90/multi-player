@@ -9,59 +9,80 @@ import { CELL, getCell, destroyBlock } from "./blocks.js";
 
 /* ---------------- State ---------------- */
 
-let timer = 0;
-let active = false;
+const BOMB_DELAY = 3; // seconds
+const EXPLOSION_RANGE = 2;
+const EXPLOSION_DURATION_MS = 300;
+
+let bombTimer = 0;
+let bombActive = false;
 
 let bx = 0;
 let by = 0;
 
-const BOMB_DELAY = 3; // seconds
-const EXPLOSION_RANGE = 2;
-
 let explosionCells = [];
+let explosionTimerMs = 0;
+let explosionActive = false;
 
 /* ---------------- Bomb API ---------------- */
 
 export function tryPlaceBomb(x, y) {
-  if (active || hasBomb()) return;
+  if (bombActive || hasBomb()) return;
 
   bx = x;
   by = y;
 
   placeBomb(x, y);
-  active = true;
-  timer = 0;
+  bombActive = true;
+  bombTimer = 0;
 }
 
 export function updateBomb(dt) {
-  if (!active) return;
+  // dt is seconds
 
-  timer += dt;
+  // ticking bomb
+  if (bombActive) {
+    bombTimer += dt;
 
-  if (timer >= BOMB_DELAY) {
-    explodeBomb();
+    if (bombTimer >= BOMB_DELAY) {
+      explodeBomb();
 
-    explosionCells = calculateExplosionCells(bx, by);
-    renderExplosion(bx, by);
+      explosionCells = calculateExplosionCells(bx, by);
+      renderExplosion(explosionCells, EXPLOSION_DURATION_MS);
 
-    active = false;
-    timer = 0;
+      bombActive = false;
+      bombTimer = 0;
+
+      explosionActive = true;
+      explosionTimerMs = 0;
+    }
+  }
+
+  // explosion lifecycle (auto clear)
+  if (explosionActive) {
+    explosionTimerMs += dt * 1000;
+
+    if (explosionTimerMs >= EXPLOSION_DURATION_MS) {
+      explosionActive = false;
+      explosionTimerMs = 0;
+      explosionCells = [];
+    }
   }
 }
 
 /**
- * Cells affected by the last explosion
- * Used for collision detection
+ * Cells affected by the last explosion (for collision)
  */
 export function getExplosionCells() {
   return explosionCells;
 }
 
 /**
- * Clear explosion state after it expires
+ * Clear explosion collision immediately (used if player already died),
+ * visuals are already handled by DOM timeout.
  */
 export function clearExplosion() {
   explosionCells = [];
+  // don't touch explosionActive timers; visuals still fade out naturally
 }
 
 /* ---------------- Helpers ---------------- */
@@ -84,9 +105,7 @@ function calculateExplosionCells(cx, cy) {
       const cellType = getCell(x, y);
 
       // solid blocks stop explosion
-      if (cellType === CELL.SOLID) {
-        break;
-      }
+      if (cellType === CELL.SOLID) break;
 
       cells.push({ x, y });
 

@@ -59,15 +59,10 @@ function renderBlocks() {
       const block = document.createElement("div");
       block.classList.add("block");
 
-      if (type === CELL.SOLID) {
-        block.classList.add("solid");
-      } else if (type === CELL.DESTRUCTIBLE) {
-        block.classList.add("destructible");
-      }
+      if (type === CELL.SOLID) block.classList.add("solid");
+      if (type === CELL.DESTRUCTIBLE) block.classList.add("destructible");
 
-      block.style.transform = `translate(${x * CELL_SIZE}px, ${
-        y * CELL_SIZE
-      }px)`;
+      block.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 
       gridEl.appendChild(block);
       blockElements.set(`${x},${y}`, block);
@@ -76,8 +71,7 @@ function renderBlocks() {
 }
 
 /**
- * Remove a destructible block from DOM
- * Called after explosion
+ * Remove a destructible block from DOM (after explosion)
  */
 export function removeBlock(x, y) {
   const key = `${x},${y}`;
@@ -99,10 +93,7 @@ function createPlayer() {
 
 export function setPlayerPosition(x, y) {
   if (!playerEl) return;
-
-  playerEl.style.transform = `translate(${x * CELL_SIZE}px, ${
-    y * CELL_SIZE
-  }px)`;
+  playerEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 }
 
 /* ---------------- Bomb ---------------- */
@@ -112,16 +103,13 @@ export function placeBomb(x, y) {
 
   bombEl = document.createElement("div");
   bombEl.id = "bomb";
-  bombEl.style.transform = `translate(${x * CELL_SIZE}px, ${
-    y * CELL_SIZE
-  }px)`;
+  bombEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 
   gridEl.appendChild(bombEl);
 }
 
 export function explodeBomb() {
   if (!bombEl) return;
-
   bombEl.remove();
   bombEl = null;
 }
@@ -132,38 +120,36 @@ export function hasBomb() {
 
 /* ---------------- Explosion ---------------- */
 
-export function renderExplosion(cx, cy) {
+/**
+ * Render explosion based on exact explosion cells.
+ * @param {{x:number,y:number}[]} explosionCells
+ * @param {number} durationMs
+ */
+export function renderExplosion(explosionCells, durationMs = 300) {
+  if (!gridEl) return;
+
   const explosionEls = [];
 
-  explosionEls.push(createExplosionCell(cx, cy));
-
-  const directions = [
-    { dx: 1, dy: 0 },
-    { dx: -1, dy: 0 },
-    { dx: 0, dy: 1 },
-    { dx: 0, dy: -1 },
-  ];
-
-  for (const { dx, dy } of directions) {
-    for (let i = 1; i <= 2; i++) {
-      explosionEls.push(
-        createExplosionCell(cx + dx * i, cy + dy * i)
-      );
-    }
+  for (const { x, y } of explosionCells) {
+    if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
+    explosionEls.push(createExplosionCell(x, y));
   }
 
   explosionEls.forEach((el) => gridEl.appendChild(el));
 
   setTimeout(() => {
     explosionEls.forEach((el) => el.remove());
-  }, 300);
+  }, durationMs);
 }
 
 function createExplosionCell(x, y) {
+  const wrapper = document.createElement("div");
+  wrapper.style.position = "absolute";
+  wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
+
   const el = document.createElement("div");
   el.className = "explosion";
-  el.style.transform = `translate(${x * CELL_SIZE}px, ${
-    y * CELL_SIZE
-  }px)`;
-  return el;
+
+  wrapper.appendChild(el);
+  return wrapper;
 }
