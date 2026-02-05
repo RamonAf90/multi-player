@@ -6,6 +6,7 @@ import {
   removeBlock,
 } from "./domRenderer.js";
 import { CELL, getCell, destroyBlock } from "./blocks.js";
+import { playSound } from "./sound.js";
 
 /* ---------------- State ---------------- */
 
@@ -30,7 +31,7 @@ export function tryPlaceBomb(x, y) {
 
   bx = x;
   by = y;
-
+  playSound("bomb_place");
   placeBomb(x, y);
   bombActive = true;
   bombTimer = 0;
@@ -45,6 +46,7 @@ export function updateBomb(dt) {
 
     if (bombTimer >= BOMB_DELAY) {
       explodeBomb();
+      playSound("bomb_explode");
 
       explosionCells = calculateExplosionCells(bx, by);
       renderExplosion(explosionCells, EXPLOSION_DURATION_MS);

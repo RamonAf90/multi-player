@@ -15,6 +15,7 @@ import {
   clearExplosion,
 } from "./game/bomb.js";
 import { initBlocks, getCell, CELL } from "./game/blocks.js";
+import { initSounds, unlockSounds, playSound } from "./game/sound.js";
 
 /* ---------------- Game State ---------------- */
 
@@ -43,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
 
   document.getElementById("join-button").addEventListener("click", () => {
+    unlockSounds();
     showScreen("lobby");
   });
 
@@ -80,6 +82,7 @@ function startGame() {
 
   initBlocks();
   initInput();
+  initSounds();
   initHUD();
   resetHUD();
   setLives(lives);
@@ -193,6 +196,7 @@ function gameLoop(dt) {
 /* ---------------- Player Death ---------------- */
 
 function onPlayerDeath() {
+  playSound("player_die");
   lives--;
   setLives(lives);
 
