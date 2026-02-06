@@ -84,11 +84,18 @@ export function removeBlock(x, y) {
 
 /* ---------------- Player ---------------- */
 
-function createPlayer() {
+function createPlayer(color = "green") {
   playerEl = document.createElement("div");
-  playerEl.id = "player";
+  playerEl.className = `player ${color}`;
+
+  fetch("./assets/player/player.svg")
+    .then(res => res.text())
+    .then(svg => {
+      playerEl.innerHTML = svg;
+    });
+
   gridEl.appendChild(playerEl);
-  setPlayerPosition(1, 1);
+  setPlayerPosition(0, 0);
 }
 
 export function setPlayerPosition(x, y) {
@@ -103,6 +110,7 @@ export function placeBomb(x, y) {
 
   bombEl = document.createElement("div");
   bombEl.id = "bomb";
+  bombEl.textContent = "💣";
   bombEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 
   gridEl.appendChild(bombEl);
@@ -152,4 +160,9 @@ function createExplosionCell(x, y) {
 
   wrapper.appendChild(el);
   return wrapper;
+}
+
+export function setPlayerMoving(isMoving) {
+  if (!playerEl) return;
+  playerEl.classList.toggle("moving", isMoving);
 }

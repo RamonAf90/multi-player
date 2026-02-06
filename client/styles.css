@@ -105,7 +105,7 @@ button:hover {
 /* Game Grid */
 #game-grid {
   position: relative;
-  background-color: #181818;
+  background-color: #afafaf;
   border: 2px solid #333;
 }
 
@@ -118,12 +118,15 @@ button:hover {
 }
 
 /* Player */
-#player {
+.player {
   position: absolute;
   width: 40px;
   height: 40px;
-  background-color: #4caf50;
   z-index: 2;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Bomb */
@@ -131,10 +134,14 @@ button:hover {
   position: absolute;
   width: 40px;
   height: 40px;
-  background-color: #d32f2f;
-  border-radius: 50%;
-  z-index: 1;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  user-select: none;
 }
+
 
 /* explosion */
 
@@ -167,10 +174,87 @@ button:hover {
 }
 
 .block.solid {
-  background-color: #555;
+  background: linear-gradient(
+    135deg,
+    #6b6b6b,
+    #4f4f4f
+  );
+  border: 2px solid #2e2e2e;
+  box-shadow:
+    inset 0 0 4px rgba(255, 255, 255, 0.15),
+    inset 0 0 8px rgba(0, 0, 0, 0.6);
 }
 
 .block.destructible {
-  background-color: #8d6e63;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      #8d6e63,
+      #8d6e63 8px,
+      #7a5c52 8px,
+      #7a5c52 16px
+    );
+  border: 1px solid #5d4037;
+  box-shadow:
+    inset 0 0 3px rgba(0, 0, 0, 0.4);
 }
 
+.player svg {
+  width: 32px;
+  height: 32px;
+}
+
+.player .head {
+  fill: #f5f5f5;
+}
+
+.player .eye {
+  fill: #111;
+}
+
+.player .beard {
+  fill: #3e2723;
+}
+
+.player .hat,
+.player .hat-brim {
+  fill: #6d4b02;
+}
+
+/* Body colors */
+.player.red .body { fill: #d32f2f; }
+.player.blue .body { fill: #1976d2; }
+.player.green .body { fill: #388e3c; }
+.player.yellow .body { fill: #fbc02d; }
+
+/* Legs */
+.player .leg {
+  fill: #575755;
+  transform-origin: top center;
+}
+
+.player.moving .leg-left {
+  animation: walk-left 0.45s infinite ease-in-out;
+}
+
+.player.moving .leg-right {
+  animation: walk-right 0.45s infinite ease-in-out;
+}
+
+@keyframes walk-left {
+  from {
+    transform: rotate(12deg);
+  }
+  to {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes walk-right {
+  from {
+    transform: rotate(-12deg);
+  }
+  to {
+    transform: rotate(12deg);
+  }
+}

@@ -16,6 +16,8 @@ import {
 } from "./game/bomb.js";
 import { initBlocks, getCell, CELL } from "./game/blocks.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
+import { setPlayerMoving } from "./game/domRenderer.js";
+
 
 /* ---------------- Game State ---------------- */
 
@@ -72,10 +74,10 @@ function startGame() {
   gameRunning = true;
   paused = false;
 
-  cx = 1;
-  cy = 1;
-  tx = 1;
-  ty = 1;
+  cx = 0;
+  cy = 0;
+  tx = 0;
+  ty = 0;
   moving = false;
   moveProgress = 0;
   lives = 3;
@@ -124,6 +126,7 @@ function tryStartMove(dx, dy) {
   ty = ny;
   moveProgress = 0;
   moving = true;
+  setPlayerMoving(true);
 }
 
 function getPlayerCell() {
@@ -160,6 +163,7 @@ function gameLoop(dt) {
       moving = false;
       moveProgress = 0;
       setPlayerPosition(cx, cy);
+      setPlayerMoving(false);
     } else {
       const ix = cx + (tx - cx) * moveProgress;
       const iy = cy + (ty - cy) * moveProgress;
@@ -206,10 +210,10 @@ function onPlayerDeath() {
   }
 
   // respawn
-  cx = 1;
-  cy = 1;
-  tx = 1;
-  ty = 1;
+  cx = 0;
+  cy = 0;
+  tx = 0;
+  ty = 0;
   moving = false;
   moveProgress = 0;
   setPlayerPosition(cx, cy);

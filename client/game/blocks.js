@@ -48,37 +48,24 @@ function generateDestructibleBlocks() {
 
 /**
  * Guarantees that the spawn area is not a death trap.
- * We clear a small "safe zone" around (1,1) so the player can always escape.
+ * We clear a small "safe zone" around (0,0) so the player can always escape.
  */
 function ensureSpawnIsPlayable() {
-  const safeCells = [
-    // spawn
-    [1, 1],
+  // 3x3 safe zone around (0,0)
+  for (let y = 0; y <= 2; y++) {
+    for (let x = 0; x <= 2; x++) {
+      if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
 
-    // immediate exits (classic bomberman)
-    [1, 2],
-    [2, 1],
-
-    // add a bit more breathing room so random destructibles don't trap you
-    [1, 0],
-    [0, 1],
-    [2, 2],
-    [2, 0],
-    [0, 2],
-  ];
-
-  for (const [x, y] of safeCells) {
-    if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-    // never override SOLID pillars, but clear destructibles
-    if (grid[y][x] === CELL.DESTRUCTIBLE) grid[y][x] = CELL.EMPTY;
-    if (grid[y][x] === CELL.EMPTY) continue;
-    // if somehow it's SOLID (shouldn't happen for these coords), leave it
+      // Never allow destructible blocks in safe zone
+      if (grid[y][x] === CELL.DESTRUCTIBLE) {
+        grid[y][x] = CELL.EMPTY;
+      }
+    }
   }
 
-  // Extra guarantee: make sure at least one of the two main exits is empty
-  // (in case future changes accidentally place something there)
-  if (getCell(1, 2) !== CELL.EMPTY) grid[2][1] = CELL.EMPTY;
-  if (getCell(2, 1) !== CELL.EMPTY) grid[1][2] = CELL.EMPTY;
+  // Extra safety: guarantee at least two exits
+  if (getCell(1, 0) !== CELL.EMPTY) grid[0][1] = CELL.EMPTY;
+  if (getCell(0, 1) !== CELL.EMPTY) grid[1][0] = CELL.EMPTY;
 }
 
 /* ---------------- API ---------------- */
