@@ -72,11 +72,229 @@ button {
   background-color: #222;
   color: #fff;
   border: 1px solid #444;
+  border-radius: 10px;
 }
 
 button:hover {
   background-color: #2a2a2a;
 }
+
+/* ============= Join input =========== */
+#screen-join h1 {
+  color: #b39a74;
+  text-shadow:
+    0 0 8px rgba(150, 116, 74, 0.8),
+    0 0 16px rgba(136, 93, 42, 0.801);
+}
+
+#screen-join .panel {
+  gap: 16px;
+  margin-top: 12px;
+}
+
+#screen-join input {
+  width: 400px;
+  padding: 14px 18px;
+  font-size: 18px;
+  border-radius: 10px;
+
+  background: linear-gradient(
+    180deg,
+    #1f1f1f,
+    #151515
+  );
+
+  border: 1px solid #333;
+  color: #fff;
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 6px 20px rgba(0, 0, 0, 0.6);
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.15s ease;
+}
+
+#screen-join input::placeholder {
+  color: #777;
+}
+
+#screen-join input:focus {
+  outline: none;
+  border-color: #ff9800;
+
+  box-shadow:
+    0 0 0 2px rgba(255, 152, 0, 0.15),
+    0 10px 28px rgba(0, 0, 0, 0.8);
+
+  transform: translateY(-1px);
+}
+
+/* Join button */
+#screen-join button {
+  width: 400px;
+  padding: 14px 18px;
+  font-size: 18px;
+  border-radius: 10px;
+
+  font-family: "Bangers", cursive;
+  letter-spacing: 1.5px;
+
+  background: linear-gradient(
+    180deg,
+    #ff9800,
+    #e68900
+  );
+
+  color: #111;
+  border: none;
+
+  cursor: pointer;
+
+  box-shadow:
+    0 8px 24px rgba(255, 152, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+#screen-join button:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 32px rgba(255, 152, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  filter: brightness(1.05);
+}
+
+#screen-join button:active {
+  transform: translateY(0);
+  box-shadow:
+    0 6px 18px rgba(255, 152, 0, 0.35),
+    inset 0 2px 4px rgba(0, 0, 0, 0.3);
+}
+
+/* ===============================
+   JOIN SCREEN LOGO
+================================ */
+
+.logo-wrapper {
+  font-size: 72px;
+  letter-spacing: 4px;
+  width: 400px;
+  height: 400px;
+  margin-bottom: 32px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  /* glow */
+  background: radial-gradient(
+    circle,
+    rgba(255, 140, 0, 0.35) 0%,
+    rgba(255, 140, 0, 0.15) 35%,
+    rgba(0, 0, 0, 0) 70%
+  );
+
+  animation: logo-glow 2.8s ease-in-out infinite;
+}
+
+.logo-wrapper t {
+  font-family: "Bangers", cursive;
+  font-size: 48px;
+  color: #5c3d0e;
+  text-shadow:
+    0 0 8px rgba(255, 140, 0, 0.8),
+    0 0 16px rgba(255, 140, 0, 0.6);
+}
+
+.game-logo {
+  width: 260px;
+  height: auto;
+
+  animation: logo-pulse 2.8s ease-in-out infinite;
+
+  filter:
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.8));
+}
+
+/* Glow breathing */
+@keyframes logo-glow {
+  0% {
+    background: radial-gradient(
+      circle,
+      rgba(255, 140, 0, 0.25) 0%,
+      rgba(255, 140, 0, 0.1) 35%,
+      rgba(0, 0, 0, 0) 70%
+    );
+    transform: scale(1);
+  }
+
+  50% {
+    background: radial-gradient(
+      circle,
+      rgba(255, 165, 0, 0.5) 0%,
+      rgba(255, 165, 0, 0.25) 40%,
+      rgba(0, 0, 0, 0) 75%
+    );
+    transform: scale(1.05);
+  }
+
+  100% {
+    background: radial-gradient(
+      circle,
+      rgba(255, 140, 0, 0.25) 0%,
+      rgba(255, 140, 0, 0.1) 35%,
+      rgba(0, 0, 0, 0) 70%
+    );
+    transform: scale(1);
+  }
+}
+
+/* Logo pulse */
+@keyframes logo-pulse {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.08);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Faster pulse on join */
+.logo-wrapper.fast {
+  animation-duration: 0.7s;
+}
+
+.logo-wrapper.fast .game-logo {
+  animation-duration: 0.7s;
+}
+
+/* Fade out animation */
+.logo-wrapper.fade-out {
+  animation: logo-fade-out 0.6s ease forwards;
+}
+
+@keyframes logo-fade-out {
+  to {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+/* =============================== */
 
 /* HUD */
 #hud {
@@ -258,3 +476,4 @@ button:hover {
     transform: rotate(12deg);
   }
 }
+

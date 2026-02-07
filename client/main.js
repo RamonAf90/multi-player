@@ -45,9 +45,25 @@ const MOVE_SPEED = 6;
 document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
 
-  document.getElementById("join-button").addEventListener("click", () => {
+ document.getElementById("join-button").addEventListener("click", () => {
     unlockSounds();
-    showScreen("lobby");
+
+    const logo = document.querySelector(".logo-wrapper");
+
+    if (logo) {
+      // speed up pulse
+      logo.classList.add("fast");
+
+      // fade out after a short delay
+      setTimeout(() => {
+        logo.classList.add("fade-out");
+      }, 1400);
+    }
+
+    // switch screen after animation finishes
+    setTimeout(() => {
+      showScreen("lobby");
+    }, 1900);
   });
 
   document.getElementById("ready-button").addEventListener("click", () => {
