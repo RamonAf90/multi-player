@@ -1,7 +1,8 @@
 import { createGameState } from "./state";
 import { generateGrid } from "./grid.js"
-import { updateBombs } from "./bombs.js";
+import { updateBombs, tryPlaceBomb } from "./bombs.js";
 import { updateWinCondition, updateTimer } from "./win.js";
+import { movePlayer } from "./movements.js";
 
 export function createGame(players) {
     const state = createGameState(players);
@@ -36,14 +37,30 @@ export function getSnapshot(state) {
             alive: p.alive
         })),
 
-        bombs: state.bombs,
-        explosions: state.explosions,
+        bombs: state.bombs.map(b => ({ ...b })),
+        explosions: state.explosions.map(e => ({
+            cells: e.cells,
+            timer: e.timer
+        })),
         grid: state.grid.cells,
         winner: state.winner
     };
 }
 
- 
+export function applyPlayerInput(state, playerId, input) {
+    if (state.phase !== "running") return;
+
+    const player = state.players.find(p => p.id === playerId);
+    if (!player || !player.alive) return;
+
+    if (input.move) {
+        movePlayer(state, player, input.move);
+    }
+
+    if (input.placeBomb) {
+        tryPlaceBomb(state, player);
+    }
+}
 
 
 
