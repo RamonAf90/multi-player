@@ -1,4 +1,5 @@
 /task/
+testing/
 
 # Node
 node_modules/
@@ -18,4 +19,6 @@ pnpm-debug.log*
 dist/
 build/
 
-testSim.js
+.cursor/
+
+test-results/
