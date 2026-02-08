@@ -18,13 +18,12 @@ import { initBlocks, getCell, CELL } from "./game/blocks.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
 import { setPlayerMoving } from "./game/domRenderer.js";
 
-
 /* ---------------- Game State ---------------- */
 
 let gameRunning = false;
 let paused = false;
 
-// player cell position (last committed)
+// player cell position
 let cx = 1;
 let cy = 1;
 
@@ -37,7 +36,7 @@ let moveProgress = 0;
 // player lives
 let lives = 3;
 
-// movement speed (cells per second)
+// movement speed
 const MOVE_SPEED = 6;
 
 /* ---------------- Bootstrap ---------------- */
@@ -45,26 +44,56 @@ const MOVE_SPEED = 6;
 document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
 
- document.getElementById("join-button").addEventListener("click", () => {
+  /* -------- JOIN SCREEN -------- */
+  document.getElementById("join-button").addEventListener("click", () => {
     unlockSounds();
 
     const logo = document.querySelector(".logo-wrapper");
-
     if (logo) {
-      // speed up pulse
       logo.classList.add("fast");
-
-      // fade out after a short delay
-      setTimeout(() => {
-        logo.classList.add("fade-out");
-      }, 1400);
+      setTimeout(() => logo.classList.add("fade-out"), 1400);
     }
 
-    // switch screen after animation finishes
     setTimeout(() => {
       showScreen("lobby");
     }, 1900);
   });
+
+  /* -------- LOBBY UI -------- */
+
+  const createSection = document.getElementById("create-room-section");
+  const joinSection = document.getElementById("join-room-section");
+  const roomInfo = document.getElementById("room-info");
+  const roomCodeEl = document.getElementById("room-code");
+
+  const createBtn = document.getElementById("create-room-btn");
+  const joinBtn = document.getElementById("join-room-btn");
+
+  if (createBtn) {
+    createBtn.addEventListener("click", () => {
+      // hide join section
+      if (joinSection) joinSection.classList.add("hidden");
+
+      // show room code
+      if (roomInfo) roomInfo.classList.remove("hidden");
+
+      // generate fake room code (local only)
+      if (roomCodeEl) {
+        roomCodeEl.textContent = generateRoomCode();
+      }
+    });
+  }
+
+  if (joinBtn) {
+    joinBtn.addEventListener("click", () => {
+      // hide create section
+      if (createSection) createSection.classList.add("hidden");
+
+      // later: validate room code
+    });
+  }
+
+  /* -------- READY / PAUSE -------- */
 
   document.getElementById("ready-button").addEventListener("click", () => {
     showScreen("game");
@@ -146,14 +175,12 @@ function tryStartMove(dx, dy) {
 }
 
 function getPlayerCell() {
-  if (moving) return { x: tx, y: ty };
-  return { x: cx, y: cy };
+  return moving ? { x: tx, y: ty } : { x: cx, y: cy };
 }
 
 /* ---------------- Game Loop ---------------- */
 
 function gameLoop(dt) {
-  // ---- PAUSE ----
   if (!paused && isKeyPressed("Escape")) {
     paused = true;
     pauseRenderer();
@@ -161,7 +188,6 @@ function gameLoop(dt) {
     return;
   }
 
-  // ---- INPUT (grid-based) ----
   if (!moving) {
     if (isKeyPressed("ArrowUp")) tryStartMove(0, -1);
     else if (isKeyPressed("ArrowDown")) tryStartMove(0, 1);
@@ -169,7 +195,6 @@ function gameLoop(dt) {
     else if (isKeyPressed("ArrowRight")) tryStartMove(1, 0);
   }
 
-  // ---- MOVE UPDATE ----
   if (moving) {
     moveProgress += dt * MOVE_SPEED;
 
@@ -181,35 +206,28 @@ function gameLoop(dt) {
       setPlayerPosition(cx, cy);
       setPlayerMoving(false);
     } else {
-      const ix = cx + (tx - cx) * moveProgress;
-      const iy = cy + (ty - cy) * moveProgress;
-      setPlayerPosition(ix, iy);
+      setPlayerPosition(
+        cx + (tx - cx) * moveProgress,
+        cy + (ty - cy) * moveProgress
+      );
     }
   }
 
-  // ---- BOMB PLACE ----
   if (isKeyPressed("Space")) {
     tryPlaceBomb(cx, cy);
   }
 
-  // ---- BOMB UPDATE ----
   updateBomb(dt);
 
-  // ---- EXPLOSION COLLISION ----
   const explosionCells = getExplosionCells();
   if (explosionCells.length > 0) {
     const { x, y } = getPlayerCell();
-
-    const hit = explosionCells.some((cell) => cell.x === x && cell.y === y);
-
-    if (hit) {
+    if (explosionCells.some((c) => c.x === x && c.y === y)) {
       onPlayerDeath();
-      // stop repeated deaths from the same explosion
       clearExplosion();
     }
   }
 
-  // ---- HUD ----
   updateHUD(dt);
 }
 
@@ -225,7 +243,6 @@ function onPlayerDeath() {
     return;
   }
 
-  // respawn
   cx = 0;
   cy = 0;
   tx = 0;
@@ -233,4 +250,10 @@ function onPlayerDeath() {
   moving = false;
   moveProgress = 0;
   setPlayerPosition(cx, cy);
+}
+
+/* ---------------- Helpers ---------------- */
+
+function generateRoomCode() {
+  return Math.random().toString(36).substring(2, 7).toUpperCase();
 }
