@@ -1,5 +1,5 @@
 import { CELL } from "../../client/game/blocks.js";
-import { destroyBlock } from "./grid.js";
+import { destroyBlock, getCell } from "./grid.js";
 
 /* -------------- Constants --------------- */
 

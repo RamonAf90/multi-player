@@ -1,8 +1,9 @@
-import { createGameState } from "./state";
+import { createGameState } from "./state.js";
 import { generateGrid } from "./grid.js"
 import { updateBombs, tryPlaceBomb } from "./bombs.js";
-import { updateWinCondition, updateTimer } from "./win.js";
+import { updateWinCondition } from "./win.js";
 import { movePlayer } from "./movements.js";
+import { updateTimer } from "./timer.js";
 
 export function createGame(players) {
     const state = createGameState(players);

@@ -17,3 +17,5 @@ pnpm-debug.log*
 # Builds
 dist/
 build/
+
+testSim.js

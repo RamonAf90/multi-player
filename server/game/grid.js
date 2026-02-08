@@ -1,5 +1,5 @@
 // Change to ../shared/constants.js when ready
-import { CELL } from "../../client/game/blocks";
+import { CELL } from "../../client/game/blocks.js";
 
 /**
  * Generate a bomberman-style grid
@@ -44,7 +44,7 @@ function generateDestructiveBlocks(grid) {
  * Clears a safe zone around spawn points
  * For now, assumes classic spawns at corners
  */
-function ensureSpawnIsPlayable() {
+function ensureSpawnIsPlayable(grid) {
     const width = grid[0].length;
     const height = grid.length;
 

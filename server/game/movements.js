@@ -2,8 +2,8 @@
 
 /* ---------------- Direction map ---------------- */
 
-import { CELL } from "../../client/game/blocks";
-import { getCell } from "./grid";
+import { CELL } from "../../client/game/blocks.js";
+import { getCell } from "./grid.js";
 
 const DIRS = {
     up: { dx: 0, dy: -1 },
