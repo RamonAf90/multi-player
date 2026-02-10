@@ -54,9 +54,15 @@ function handleJoin(socket, payload) {
     return;
   }
 
+  // Send initial lobby state directly with JOIN_OK so the client
+  // can render its own name immediately.
+  const state = lobby.getState(socket.id);
+
   socket.emit(SERVER_EVENTS.JOIN_OK, {
     playerId: result.player.id,
     name: result.player.name,
+    players: state.players,
+    canStart: state.canStart,
   });
 
   broadcastLobbyState();

@@ -17,6 +17,8 @@ import {
 import { initBlocks, getCell, CELL } from "./game/blocks.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
 import { setPlayerMoving } from "./game/domRenderer.js";
+import { initJoinForm } from "./ui/join.js";
+import { initLobby } from "./ui/lobby.js";
 
 /* ---------------- Game State ---------------- */
 
@@ -44,76 +46,60 @@ const MOVE_SPEED = 6;
 document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
 
-  /* -------- JOIN SCREEN -------- */
-  document.getElementById("join-button").addEventListener("click", () => {
-    unlockSounds();
-
-    const logo = document.querySelector(".logo-wrapper");
-    if (logo) {
-      logo.classList.add("fast");
-      setTimeout(() => logo.classList.add("fade-out"), 1400);
-    }
-
-    setTimeout(() => {
-      showScreen("lobby");
-    }, 1900);
+  // Server-backed join + lobby flow
+  initJoinForm({
+    onJoined: (socket, payload) => {
+      // join.js already does showScreen("lobby");
+      initLobby(socket, payload);
+    },
   });
 
-  /* -------- LOBBY UI -------- */
+  // When server starts game, lobby dispatches this event
+  window.addEventListener("game:start", (e) => {
+    const { socket, snapshot } = e.detail;
+    startGame(socket, snapshot);
+  });
 
-  const createSection = document.getElementById("create-room-section");
-  const joinSection = document.getElementById("join-room-section");
-  const roomInfo = document.getElementById("room-info");
+  // Copy room code button
   const roomCodeEl = document.getElementById("room-code");
+  const copyBtn = document.getElementById("copy-room-code");
 
-  const createBtn = document.getElementById("create-room-btn");
-  const joinBtn = document.getElementById("join-room-btn");
+  if (copyBtn && roomCodeEl) {
+    copyBtn.addEventListener("click", async () => {
+      const code = roomCodeEl.textContent?.trim();
+      if (!code) return;
 
-  if (createBtn) {
-    createBtn.addEventListener("click", () => {
-      // hide join section
-      if (joinSection) joinSection.classList.add("hidden");
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(code);
+        } else {
+          // Fallback for older browsers
+          const tmp = document.createElement("textarea");
+          tmp.value = code;
+          tmp.style.position = "fixed";
+          tmp.style.left = "-9999px";
+          document.body.appendChild(tmp);
+          tmp.focus();
+          tmp.select();
+          document.execCommand("copy");
+          document.body.removeChild(tmp);
+        }
 
-      // show room code
-      if (roomInfo) roomInfo.classList.remove("hidden");
-
-      // generate fake room code (local only)
-      if (roomCodeEl) {
-        roomCodeEl.textContent = generateRoomCode();
+        const original = copyBtn.textContent;
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => {
+          copyBtn.textContent = original || "Copy";
+        }, 1500);
+      } catch (err) {
+        console.error("Failed to copy room code", err);
       }
     });
   }
-
-  if (joinBtn) {
-    joinBtn.addEventListener("click", () => {
-      // hide create section
-      if (createSection) createSection.classList.add("hidden");
-
-      // later: validate room code
-    });
-  }
-
-  /* -------- READY / PAUSE -------- */
-
-  document.getElementById("ready-button").addEventListener("click", () => {
-    showScreen("game");
-    startGame();
-  });
-
-  document.getElementById("resume-button").addEventListener("click", () => {
-    paused = false;
-    resumeRenderer();
-    showScreen("game");
-  });
-
-  document.getElementById("quit-button").addEventListener("click", () => {
-    onGameEnd("quit");
-  });
 });
 
 /* ---------------- Game Lifecycle ---------------- */
 
-function startGame() {
+function startGame(socket, snapshot) {
   if (gameRunning) return;
 
   gameRunning = true;

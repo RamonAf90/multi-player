@@ -9,9 +9,13 @@ import { showScreen } from "./screens.js";
  * Initialize the lobby UI. Renders player list, handles start button.
  * Dispatches 'game:start' custom event when server sends game:start (Person C listens).
  * @param {import("socket.io-client").Socket} socket
+ * @param {{ players: Array<{ id: string, name: string, isLead: boolean }>, canStart: boolean }=} initialState
  */
-export function initLobby(socket) {
-  const playerList = document.getElementById("player-list");
+export function initLobby(socket, initialState) {
+  // Support both Person A's test page (#player-list) and main app (#lobby-player-list)
+  const playerList =
+    document.getElementById("player-list") ||
+    document.getElementById("lobby-player-list");
   const readyButton = document.getElementById("ready-button");
 
   if (!playerList || !readyButton) return;
@@ -19,7 +23,14 @@ export function initLobby(socket) {
   ensureLobbyWrapper(playerList, readyButton);
   readyButton.textContent = "Start Game";
   readyButton.style.display = "none";
-  readyButton.style.display = "none";
+
+  // If server provided initial state with JOIN_OK, render it immediately
+  if (initialState && Array.isArray(initialState.players)) {
+    renderPlayerList(playerList, initialState.players);
+    const canStart = !!initialState.canStart;
+    readyButton.style.display = canStart ? "block" : "none";
+    readyButton.disabled = !canStart;
+  }
 
   socket.on(SERVER_EVENTS.LOBBY_STATE, (state) => {
     renderPlayerList(playerList, state.players);
@@ -35,7 +46,9 @@ export function initLobby(socket) {
   socket.on(SERVER_EVENTS.GAME_START, (payload) => {
     showScreen("game");
     window.dispatchEvent(
-      new CustomEvent("game:start", { detail: { socket, snapshot: payload.snapshot } })
+      new CustomEvent("game:start", {
+        detail: { socket, snapshot: payload.snapshot },
+      })
     );
   });
 
@@ -53,9 +66,12 @@ function ensureLobbyWrapper(playerList, readyButton) {
   const wrapper = document.createElement("div");
   wrapper.className = "lobby-content";
   const parent = playerList.parentElement;
+  if (!parent) return;
   parent.insertBefore(wrapper, playerList);
   wrapper.appendChild(playerList);
-  if (readyButton.parentElement === parent) wrapper.appendChild(readyButton);
+  if (readyButton && readyButton.parentElement === parent) {
+    wrapper.appendChild(readyButton);
+  }
 }
 
 function renderPlayerList(container, players) {

@@ -6,12 +6,12 @@ import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
 
-/**
- * Initialize the join form. Connects to server on submit, emits join with name.
- * On success, shows lobby and calls onJoined(socket).
- * @param {Object} options
- * @param {(socket: import("socket.io-client").Socket) => void} options.onJoined - called when join succeeds
- */
+  /**
+   * Initialize the join form. Connects to server on submit, emits join with name.
+   * On success, shows lobby and calls onJoined(socket, payload).
+   * @param {Object} options
+   * @param {(socket: import("socket.io-client").Socket, payload: any) => void} options.onJoined - called when join succeeds
+   */
 export function initJoinForm({ onJoined }) {
   const nameInput = document.getElementById("player-name-input");
   const joinButton = document.getElementById("join-button");
@@ -43,7 +43,7 @@ export function initJoinForm({ onJoined }) {
     socket.on(SERVER_EVENTS.JOIN_OK, (payload) => {
       setBusy(false);
       showScreen("lobby");
-      onJoined(socket);
+      onJoined(socket, payload);
     });
 
     socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {

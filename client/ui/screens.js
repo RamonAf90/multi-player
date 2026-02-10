@@ -23,12 +23,14 @@ function injectLobbyStyles() {
       border: 1px solid #333;
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 6px 20px rgba(0,0,0,0.6);
     }
-    #screen-lobby #player-list {
+    #screen-lobby #player-list,
+    #screen-lobby #lobby-player-list {
       list-style: none;
       margin: 0 0 20px 0;
       padding: 0;
     }
-    #screen-lobby #player-list li {
+    #screen-lobby #player-list li,
+    #screen-lobby #lobby-player-list li {
       padding: 12px 16px;
       margin-bottom: 8px;
       border-radius: 8px;
@@ -36,7 +38,8 @@ function injectLobbyStyles() {
       border: 1px solid #333;
       font-size: 16px;
     }
-    #screen-lobby #player-list li.lead {
+    #screen-lobby #player-list li.lead,
+    #screen-lobby #lobby-player-list li.lead {
       border-color: #ff9800;
       box-shadow: 0 0 8px rgba(255, 152, 0, 0.2);
     }
