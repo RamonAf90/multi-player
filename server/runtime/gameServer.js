@@ -27,8 +27,13 @@ const reconnectReservations = new Map();
 // --- Rooms (roomCode -> { lobby, gameState, loopId }) ---
 const rooms = new Map();
 
-const TICK_MS = 50;
+
 const RECONNECT_GRACE_MS = 30000;
+
+/** @type {ReturnType<typeof setInterval> | null} */
+let gameLoopId = null;
+
+const TICK_MS = 1000 / 60;
 
 export function createGameServer(socketServer) {
   io = socketServer;
@@ -53,6 +58,12 @@ export function createGameServer(socketServer) {
     socket.on(EVENTS.QUIT, () => handleQuit(socket));
 
     socket.on("chat:send", (payload) => handleChat(socket, payload));
+
+    socket.on(EVENTS.INPUT, (payload) => {
+      console.log("INPUT: ", payload); // temporary log for testing
+      if (!gameState || !sim) return;
+      sim.applyPlayerInput(gameState, socket.id, payload);
+    });
 
     socket.on("disconnect", () => handleDisconnect(socket));
   });
@@ -177,6 +188,42 @@ function handleJoinRoom(socket, payload) {
 
   socket.emit("room:joined", getRoomStateForSocket(room, socket.id));
   broadcastRoomState(code);
+/* BRANCH CODE
+  const players = lobby.getPlayersForGame().map((p) => ({
+    id: p.id,
+    name: p.name,
+  }));
+
+  try {
+    gameState = sim.createGame(players);
+  } catch (e) {
+    console.error("createGame failed:", e);
+    socket.emit(SERVER_EVENTS.JOIN_ERR, {
+      message: "Failed to create game",
+    });
+    return;
+  }
+
+  const snapshot = sim.getSnapshot(gameState);
+
+  /**
+ * Broadcast GAME_START to all clients
+ * 
+ * Include both:
+ * - snapshot: initial game state from the sim
+ * - playerId: the socket's assigned player ID
+ * 
+ * This ensures each client knows which player they control
+ 
+  for (const [socketId, player] of lobby.players) {
+    io.to(socketId).emit(SERVER_EVENTS.GAME_START, {
+      snapshot, 
+      playerId: player.id,
+    });
+  }
+
+  gameLoopId = setInterval(tick, TICK_MS);
+*/
 }
 
 function handleLeaveRoom(socket) {
@@ -239,6 +286,13 @@ function handleRename(socket, payload) {
   broadcastRoomState(code);
 }
 
+/**
+ * Handle a player disconnecting from the server.
+ *
+ * 1. Remove the player from the lobby.
+ * 2. Notify all other players that someone left via PLAYER_LEFT event.
+ * 3. Broadcast updated lobby state to all clients.
+ */
 function handleDisconnect(socket) {
   const code = getRoomCode(socket);
   const session = sessions.get(socket.id);

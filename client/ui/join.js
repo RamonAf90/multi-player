@@ -3,7 +3,7 @@
  * After successful JOIN, switches to lobby screen.
  */
 
-import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
+// leads to server error. import in index.html instead. import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
 
@@ -37,7 +37,6 @@ export function initJoinForm({ onJoined }) {
   function handleJoin() {
     if (connecting) return;
     const name = nameInput.value.trim();
-
     if (!name) {
       showError("Please enter your name");
       return;
@@ -96,6 +95,7 @@ export function initJoinForm({ onJoined }) {
       resetLogo();
       setBusy(false);
       socket.disconnect();
+      gameSocket = null; // reset global socket on  failure
       showError(payload?.message || "Join failed");
     });
 
@@ -104,6 +104,7 @@ export function initJoinForm({ onJoined }) {
       resetLogo();
       setBusy(false);
       socket.disconnect();
+
       if (!options.silentRestore) {
         showError("Could not connect to server");
       }

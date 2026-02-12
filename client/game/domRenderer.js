@@ -1,4 +1,6 @@
 import { CELL, getGrid } from "./blocks.js";
+import { setLives, setScore, setTimer } from "./hud.js";
+//import { placeBombClient, renderExplosionClient } from "./bomb.js";
 
 const GRID_SIZE = 11;
 const CELL_SIZE = 40;
@@ -6,10 +8,16 @@ const CELL_SIZE = 40;
 let gameRoot;
 let gridEl;
 let playerEl;
-let bombEl = null;
+// let bombEl = null; server handles this
 
 // map: "x,y" -> block element
 const blockElements = new Map();
+
+// map: playerId -> player element
+const playerElements = new Map();
+
+// map: "x,y" -> bomb element
+const bombElements = new Map();
 
 /* ---------------- Init ---------------- */
 
@@ -105,6 +113,7 @@ export function setPlayerPosition(x, y) {
 
 /* ---------------- Bomb ---------------- */
 
+/* no used anymore, server connected function below
 export function placeBomb(x, y) {
   if (bombEl) return;
 
@@ -125,14 +134,74 @@ export function explodeBomb() {
 export function hasBomb() {
   return bombEl !== null;
 }
+*/
+
+// New bomb functions -> connected to server logic
+export function placeBombClient(x, y) {
+  const key = `${x},${y}`;
+  if (bombElements.has(key)) return; // already exists
+
+  const el = document.createElement("div");
+  el.className = "bomb";
+  el.textContent = "💣";
+  el.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
+
+  gridEl.appendChild(el);
+  bombElements.set(key, el);
+
+  playSound("bomb_place");
+}
+
+export function removeBombClient(x, y) {
+  const key = `${x},${y}`;
+  const el = bombElements.get(key);
+  if (!el) return;
+
+  el.remove();
+  bombElements.delete(key);
+}
+
+export function renderExplosionClient(cells, durationMs = 300) {
+  if (!gridEl || !cells?.length) return;
+
+  playSound("bomb_explode");
+
+  const explosionEls = [];
+
+  for (const { x, y } of cells) {
+    if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
+
+    const wrapper = document.createElement("div");
+    wrapper.style.position = "absolute";
+    wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
+
+    const el = document.createElement("div");
+    el.className = "explosion";
+
+    wrapper.appendChild(el);
+    gridEl.appendChild(wrapper);
+    explosionEls.push(wrapper);
+
+    // remove any bomb at this cell
+    removeBombClient(x, y);
+  }
+
+  // remove explosion visuals after duration
+  setTimeout(() => {
+    explosionEls.forEach(el => el.remove());
+  }, durationMs);
+}
+
+
 
 /* ---------------- Explosion ---------------- */
-
+/* not used anymore, server connected explosion function above
 /**
  * Render explosion based on exact explosion cells.
  * @param {{x:number,y:number}[]} explosionCells
  * @param {number} durationMs
  */
+/*
 export function renderExplosion(explosionCells, durationMs = 300) {
   if (!gridEl) return;
 
@@ -165,4 +234,85 @@ function createExplosionCell(x, y) {
 export function setPlayerMoving(isMoving) {
   if (!playerEl) return;
   playerEl.classList.toggle("moving", isMoving);
+}
+*/
+
+
+/**
+ * Render the full game snapshot from the server
+ * @param {Object} snapshot - from sim.getSnapshot()
+ */
+
+export function renderSnapshot(snapshot) {
+  if (!gridEl) return;
+
+  // Render all players
+  if (snapshot.players) {
+    snapshot.players.forEach(p => {
+      let el = playerElements.get(p.id);
+
+      // Create player element if it doesn't exist
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "player";
+
+        // Assign color based on player id hash
+        const colors = ["green", "blue", "red", "yellow"];
+        const color = colors[p.id.charCodeAt(0) % colors.length];
+        el.classList.add(color);
+
+        fetch("./assets/player/player.svg")
+        .then(res => res.text())
+        .then(svg => {
+          el.innerHTML = svg;
+        });
+      }
+
+      // update position
+      el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
+    });
+  }
+
+  // Remove players that no longer exist
+  for (const [id, el] of playerElements.entries()) {
+    if (!snapshot.players.some(p => p.id === id)) {
+      el.remove();
+      playerElements.delete(id);
+    }
+  }
+
+  // Render bombs
+  const currentBombKeys = new Set();
+  if (snapshot.bombs) {
+    snapshot.bombs.forEach(b => {
+      const key = `${b.x}, ${b.y}`;
+      currentBombKeys.add(key);
+      if(!bombElements.has(key)) placeBombClient(b.x, b.y);
+    });
+  }
+
+  // Remove bombs that no longer exist in snapshot
+  for (const key of bombElements.keys()) {
+    if (!currentBombKeys.has(key)) {
+      const [x, y] = key.split(",").map(Number);
+      removeBombClient(x, y);
+    }
+  }
+
+  // Render explosions
+  if (snapshot.explosions) {
+    renderExplosionClient(snapshot.explosions);
+  }
+
+  if (snapshot.players) {
+    const me = snapshot.players.find(p => p.id === snapshot.you);
+    if (me) {
+      setLives(me.lives);
+      setScore(me.score)
+    }
+  }
+
+  if (snapshot.timer !== undefined) {
+    setTimer(snapshot.timer);
+  }
 }

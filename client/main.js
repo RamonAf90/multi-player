@@ -6,17 +6,18 @@ import {
   resumeRenderer,
   stopRenderer,
 } from "./game/renderer.js";
-import { initHUD, updateHUD, resetHUD, setLives } from "./game/hud.js";
-import { initDOMRenderer, setPlayerPosition } from "./game/domRenderer.js";
-import {
+import { initHUD, updateHUD, resetHUD } from "./game/hud.js";
+import { initDOMRenderer, setPlayerPosition, renderSnapshot } from "./game/domRenderer.js";
+/* OLD BOMB LOGIC import {
   tryPlaceBomb,
   updateBomb,
   getExplosionCells,
   clearExplosion,
 } from "./game/bomb.js";
+ */
 import { initBlocks, getCell, CELL } from "./game/blocks.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
-import { setPlayerMoving } from "./game/domRenderer.js";
+//import { setPlayerMoving } from "./game/domRenderer.js";
 import { initJoinForm } from "./ui/join.js";
 import { initLobby } from "./ui/lobby.js";
 
@@ -24,7 +25,9 @@ import { initLobby } from "./ui/lobby.js";
 
 let gameRunning = false;
 let paused = false;
+let gameSocket = null;
 
+/* Server determines positions, lives and speed
 // player cell position
 let cx = 1;
 let cy = 1;
@@ -35,15 +38,17 @@ let tx = 1;
 let ty = 1;
 let moveProgress = 0;
 
-// player lives
-let lives = 3;
-
 // movement speed
 const MOVE_SPEED = 6;
+
+// player lives
+let lives = 3;
+*/
 
 /* ---------------- Bootstrap ---------------- */
 
 document.addEventListener("DOMContentLoaded", () => {
+  console.log(typeof showScreen, typeof initJoinForm); // log for testing
   showScreen("join");
 
   // Server-backed join + lobby flow
@@ -104,6 +109,7 @@ function startGame(socket, snapshot) {
 
   gameRunning = true;
   paused = false;
+  gameSocket = socket;
 
   cx = 0;
   cy = 0;
@@ -118,8 +124,13 @@ function startGame(socket, snapshot) {
   initSounds();
   initHUD();
   resetHUD();
-  setLives(lives);
+  //setLives(lives); server handles lives
   initDOMRenderer();
+
+  socket.on("game:state", ({ payload }) => {
+    // snapshot contains all players, bombs, explosions
+    renderSnapshot(payload.snapshot);
+  })
 
   setPlayerPosition(cx, cy);
 
@@ -134,7 +145,7 @@ function stopGame() {
 
   stopRenderer();
   destroyInput();
-  clearExplosion();
+  // clearExplosion(); -> no need anymore, snapshot driven
 }
 
 function onGameEnd(reason) {
@@ -167,6 +178,25 @@ function getPlayerCell() {
 /* ---------------- Game Loop ---------------- */
 
 function gameLoop(dt) {
+  if (!gameSocket) return;
+
+  // collect input
+  const inputPayload = {
+    move: null,
+    placeBomb: false,
+  };
+
+  if (isKeyPressed("ArrowUp")) inputPayload.move = "up";
+  else if (isKeyPressed("ArrowDown")) inputPayload.move = "down";
+  else if (isKeyPressed("ArrowLeft")) inputPayload.move = "left";
+  else if (isKeyPressed("ArrowRight")) inputPayload.move = "right";
+
+  if (isKeyPressed("Space")) inputPayload.placeBomb = true;
+
+  // Send input to server
+  gameSocket.emit("input", inputPayload);
+
+  // Handle pause
   if (!paused && isKeyPressed("Escape")) {
     paused = true;
     pauseRenderer();
@@ -174,6 +204,7 @@ function gameLoop(dt) {
     return;
   }
 
+/* Server handles this
   if (!moving) {
     if (isKeyPressed("ArrowUp")) tryStartMove(0, -1);
     else if (isKeyPressed("ArrowDown")) tryStartMove(0, 1);
@@ -213,12 +244,13 @@ function gameLoop(dt) {
       clearExplosion();
     }
   }
-
+  */
   updateHUD(dt);
 }
 
 /* ---------------- Player Death ---------------- */
 
+/* Server handles this
 function onPlayerDeath() {
   playSound("player_die");
   lives--;
@@ -237,7 +269,7 @@ function onPlayerDeath() {
   moveProgress = 0;
   setPlayerPosition(cx, cy);
 }
-
+*/
 /* ---------------- Helpers ---------------- */
 
 function generateRoomCode() {

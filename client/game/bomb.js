@@ -1,3 +1,27 @@
+/*import { placeBomb, renderExplosion } from "./domRenderer.js";
+import { playSound } from "./sound.js";
+
+
+/**
+ * Render a bomb at a position (called from server snapshot)
+ 
+
+export function placeBombClient(x, y) {
+  playSound("bomb_place");
+  placeBomb(x, y);
+}
+
+/**
+ * Render an explosion at the given cells (called from server snapshot)
+ 
+
+export function renderExplosionClient(cells) {
+  playSound("bomb_explode");
+  renderExplosion(cells);
+}
+
+/* server handles timers and explosion calculations
+
 import {
   placeBomb,
   explodeBomb,
@@ -8,7 +32,7 @@ import {
 import { CELL, getCell, destroyBlock } from "./blocks.js";
 import { playSound } from "./sound.js";
 
-/* ---------------- State ---------------- */
+ ---------------- State ---------------- 
 
 const BOMB_DELAY = 3; // seconds
 const EXPLOSION_RANGE = 2;
@@ -24,7 +48,7 @@ let explosionCells = [];
 let explosionTimerMs = 0;
 let explosionActive = false;
 
-/* ---------------- Bomb API ---------------- */
+ ---------------- Bomb API ---------------- 
 
 export function tryPlaceBomb(x, y) {
   if (bombActive || hasBomb()) return;
@@ -71,23 +95,23 @@ export function updateBomb(dt) {
   }
 }
 
-/**
+
  * Cells affected by the last explosion (for collision)
- */
+
 export function getExplosionCells() {
   return explosionCells;
 }
 
-/**
+
  * Clear explosion collision immediately (used if player already died),
  * visuals are already handled by DOM timeout.
- */
+
 export function clearExplosion() {
   explosionCells = [];
   // don't touch explosionActive timers; visuals still fade out naturally
 }
 
-/* ---------------- Helpers ---------------- */
+ ---------------- Helpers ---------------- 
 
 function calculateExplosionCells(cx, cy) {
   const cells = [{ x: cx, y: cy }];
@@ -121,4 +145,4 @@ function calculateExplosionCells(cx, cy) {
   }
 
   return cells;
-}
+} */

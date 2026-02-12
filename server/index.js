@@ -24,16 +24,16 @@ app.use(express.static(clientPath));
 app.use("/shared", express.static(sharedPath));
 app.use("/testing", express.static(testingPath));
 
-// SPA fallback: serve index.html for non-file routes
-app.get("*", (_req, res) => {
-  res.sendFile(join(clientPath, "index.html"));
-});
-
 const io = new Server(httpServer, {
   cors: { origin: "*" },
 });
 
 createGameServer(io);
+
+// SPA fallback: serve index.html for non-file routes
+app.get("*", (_req, res) => {
+  res.sendFile(join(clientPath, "index.html"));
+});
 
 httpServer.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
