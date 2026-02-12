@@ -62,7 +62,13 @@ export function createGameServer(socketServer) {
     socket.on(EVENTS.INPUT, (payload) => {
       console.log("INPUT: ", payload); // temporary log for testing
       if (!gameState || !sim) return;
+
       sim.applyPlayerInput(gameState, socket.id, payload);
+
+      // Broadcast updated snapshot to all connected clients
+      io.emit(SERVER_EVENTS.GAME_STATE, {
+        snapshot: sim.getSnapshot(gameState, null)
+      });
     });
 
     socket.on("disconnect", () => handleDisconnect(socket));
@@ -216,6 +222,7 @@ function handleJoinRoom(socket, payload) {
  * This ensures each client knows which player they control
  
   for (const [socketId, player] of lobby.players) {
+    const snapshot = sim.getSnapshot(gameState, player.id); // pass viewerId
     io.to(socketId).emit(SERVER_EVENTS.GAME_START, {
       snapshot, 
       playerId: player.id,

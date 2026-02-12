@@ -1,4 +1,4 @@
-import { CELL } from "../../client/game/blocks.js";
+import { CELL } from "../../shared/constants.js"
 import { destroyBlock, getCell } from "./grid.js";
 
 /* -------------- Constants --------------- */
@@ -119,7 +119,7 @@ function damagePlayers(state, explosionCells, ownerId) {
 
                 // Award point to bomb owner (not self)
                 if (player.id !== ownerId) {
-                    const owner = state.players.find(p => p.id === ownerid);
+                    const owner = state.players.find(p => p.id === ownerId);
                     if (owner) owner.score++
                 }
             }

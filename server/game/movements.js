@@ -2,7 +2,7 @@
 
 /* ---------------- Direction map ---------------- */
 
-import { CELL } from "../../client/game/blocks.js";
+import { CELL } from "../../shared/constants.js";
 import { getCell } from "./grid.js";
 
 const DIRS = {
@@ -25,7 +25,7 @@ export function movePlayer(state, player, direction) {
     const ny = player.y + dir.dy;
 
     // Blocked by grid
-    if (getCell(state, nx, ny) !== CELL.EMPTY) return;
+    if (getCell(state.grid.cells, nx, ny) !== CELL.EMPTY) return;
 
     // Blocked by bomb
     const bombThere = state.bombs.some(

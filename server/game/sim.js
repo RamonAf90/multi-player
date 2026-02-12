@@ -20,7 +20,7 @@ export function updateGame(state, dt) {
     updateWinCondition(state);
 }
 
-export function getSnapshot(state) {
+export function getSnapshot(state, viewerId) {
     return {
         phase: state.phase,
         timeRemaining: Math.max(
@@ -39,12 +39,10 @@ export function getSnapshot(state) {
         })),
 
         bombs: state.bombs.map(b => ({ ...b })),
-        explosions: state.explosions.map(e => ({
-            cells: e.cells,
-            timer: e.timer
-        })),
+        explosions: state.explosions.flatMap(e => e.cells),
         grid: state.grid.cells,
-        winner: state.winner
+        winner: state.winner,
+        you: viewerId
     };
 }
 

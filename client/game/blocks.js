@@ -1,3 +1,4 @@
+/* server handles grid creation
 const GRID_SIZE = 11;
 
 export const CELL = {
@@ -9,7 +10,7 @@ export const CELL = {
 let grid = [];
 
 /* ---------------- Init ---------------- */
-
+/*
 export function initBlocks() {
   grid = Array.from({ length: GRID_SIZE }, () =>
     Array(GRID_SIZE).fill(CELL.EMPTY)
@@ -21,7 +22,7 @@ export function initBlocks() {
 }
 
 /* ---------------- Generators ---------------- */
-
+/*
 function generateSolidBlocks() {
   for (let y = 0; y < GRID_SIZE; y++) {
     for (let x = 0; x < GRID_SIZE; x++) {
@@ -50,6 +51,7 @@ function generateDestructibleBlocks() {
  * Guarantees that the spawn area is not a death trap.
  * We clear a small "safe zone" around (0,0) so the player can always escape.
  */
+/*
 function ensureSpawnIsPlayable() {
   // 3x3 safe zone around (0,0)
   for (let y = 0; y <= 2; y++) {
@@ -69,7 +71,7 @@ function ensureSpawnIsPlayable() {
 }
 
 /* ---------------- API ---------------- */
-
+/*
 export function getCell(x, y) {
   if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) {
     return CELL.SOLID; // treat outside as walls
@@ -90,3 +92,4 @@ export function destroyBlock(x, y) {
 export function getGrid() {
   return grid;
 }
+*/

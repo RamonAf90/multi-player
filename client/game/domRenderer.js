@@ -1,4 +1,5 @@
-import { CELL, getGrid } from "./blocks.js";
+//import { CELL, getGrid } from "./blocks.js";
+import { CELL } from "../../shared/constants.js";
 import { setLives, setScore, setTimer } from "./hud.js";
 //import { placeBombClient, renderExplosionClient } from "./bomb.js";
 
@@ -7,7 +8,7 @@ const CELL_SIZE = 40;
 
 let gameRoot;
 let gridEl;
-let playerEl;
+// let playerEl; snapshot handles this
 // let bombEl = null; server handles this
 
 // map: "x,y" -> block element
@@ -36,12 +37,12 @@ export function initDOMRenderer() {
   gameRoot.appendChild(gridEl);
 
   createGridCells();
-  renderBlocks();
-  createPlayer();
+  // renderBlocks();
+  //createPlayer();
 }
 
 /* ---------------- Grid ---------------- */
-
+// creates empty DOM cells for visual grid
 function createGridCells() {
   for (let y = 0; y < GRID_SIZE; y++) {
     for (let x = 0; x < GRID_SIZE; x++) {
@@ -56,8 +57,11 @@ function createGridCells() {
 
 /* ---------------- Blocks ---------------- */
 
-function renderBlocks() {
-  const grid = getGrid();
+function renderBlocks(grid) {
+  // grid comes from snapshot.grid
+  blockElements.clear();
+
+  //const grid = getGrid();
 
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
@@ -91,6 +95,7 @@ export function removeBlock(x, y) {
 }
 
 /* ---------------- Player ---------------- */
+/* server handles this
 
 function createPlayer(color = "green") {
   playerEl = document.createElement("div");
@@ -110,7 +115,7 @@ export function setPlayerPosition(x, y) {
   if (!playerEl) return;
   playerEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 }
-
+*/
 /* ---------------- Bomb ---------------- */
 
 /* no used anymore, server connected function below
@@ -246,6 +251,11 @@ export function setPlayerMoving(isMoving) {
 export function renderSnapshot(snapshot) {
   if (!gridEl) return;
 
+  // Render the grid
+  if (snapshot.grid) {
+    renderBlocks(snapshot.grid);
+  }
+
   // Render all players
   if (snapshot.players) {
     snapshot.players.forEach(p => {
@@ -267,6 +277,9 @@ export function renderSnapshot(snapshot) {
           el.innerHTML = svg;
         });
       }
+
+      playerElements.set(p.id, el);
+      gridEl.appendChild(el);
 
       // update position
       el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
@@ -312,7 +325,17 @@ export function renderSnapshot(snapshot) {
     }
   }
 
-  if (snapshot.timer !== undefined) {
-    setTimer(snapshot.timer);
+  if (snapshot.timeRemaining !== undefined) {
+    setTimer(snapshot.timeRemaining);
   }
+}
+
+export function resetRenderer() {
+  // remove all player elements
+  playerElements.forEach(el => el.remove());
+  playerElements.clear();
+
+  // remove all bombs
+  bombElements.forEach(el => el.remove());
+  bombElements.clear();
 }

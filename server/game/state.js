@@ -1,31 +1,41 @@
 export function createGameState(players) {
+    const width = 11;
+    const height = 11;
+
+    // Define spawn points in corners
+    const spawnPoints = [
+        { x: 1, y: 1 },               // top-left
+        { x: width - 2, y: 1 },       // top-right
+        { x: 1, y: height - 2 },      // bottom-left
+        { x: width - 2, y: height - 2 } // bottom-right
+    ];
+
     return {
         phase: "running", // lobby | running | paused | ended
         startedAt: Date.now(),
         timeLimit: 180, // seconds
 
         grid: {
-            width: 11,
-            height: 11,
-            cells: [] // filled next
+            width,
+            height,
+            cells: [] // filled later in createGame
         },
 
-        players: players.map((p, index) => ({
-            id: p.id,
-            name: p.name,
-
-            // temp spawn -> will be improved later
-            x: index === 0 ? 1 : 9,
-            y: index === 0 ? 1 : 9,
-            
-            lives: 3,
-            score: 0,
-            alive: true
-        })),
+        players: players.map((p, index) => {
+            const spawn = spawnPoints[index % spawnPoints.length]; 
+            return {
+                id: p.id,
+                name: p.name,
+                x: spawn.x,
+                y: spawn.y,
+                lives: 3,
+                score: 0,
+                alive: true
+            };
+        }),
 
         bombs: [],
         explosions: [],
-
         winner: null
     };
 }

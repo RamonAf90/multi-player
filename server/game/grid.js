@@ -1,5 +1,5 @@
 // Change to ../shared/constants.js when ready
-import { CELL } from "../../client/game/blocks.js";
+import { CELL } from "../../shared/constants.js";
 
 /**
  * Generate a bomberman-style grid
@@ -97,9 +97,8 @@ function clearSpawnArea(grid, sx, sy) {
     for (const [x, y] of safeCells) {
         if (!isInside(grid, x, y)) continue;
 
-        if (grid[y][x] === CELL.DESTRUCTIBLE) {
-            grid[y][x] = CELL.EMPTY;
-        }
+        grid[y][x] = CELL.EMPTY;
+
     }
 }
 
