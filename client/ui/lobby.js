@@ -337,10 +337,11 @@ export function initLobby(socket) {
 
   // Game start (shared)
   socket.on(SERVER_EVENTS.GAME_START, (payload) => {
+    console.log("My player ID:", payload.playerId);
     showScreen("game");
     window.dispatchEvent(
       new CustomEvent("game:start", {
-        detail: { socket, snapshot: payload.snapshot },
+        detail: { socket, snapshot: payload.snapshot, playerId: payload.playerId },
       })
     );
   });

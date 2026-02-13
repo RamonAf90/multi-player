@@ -30,7 +30,9 @@ export function createGameState(players) {
                 y: spawn.y,
                 lives: 3,
                 score: 0,
-                alive: true
+                alive: true,
+                input: {move: null, placeBomb: false},
+                moveCooldown: 0
             };
         }),
 

@@ -60,15 +60,17 @@ export function createGameServer(socketServer) {
     socket.on("chat:send", (payload) => handleChat(socket, payload));
 
     socket.on(EVENTS.INPUT, (payload) => {
-      console.log("INPUT: ", payload); // temporary log for testing
+      //console.log("INPUT: ", payload); // temporary log for testing
       if (!gameState || !sim) return;
 
-      sim.applyPlayerInput(gameState, socket.id, payload);
+      sim.applyPlayerInput(gameState, payload);
 
+      /*
       // Broadcast updated snapshot to all connected clients
       io.emit(SERVER_EVENTS.GAME_STATE, {
         snapshot: sim.getSnapshot(gameState, null)
       });
+      */
     });
 
     socket.on("disconnect", () => handleDisconnect(socket));
@@ -252,6 +254,25 @@ function handleLeaveRoom(socket) {
     }
     rooms.delete(code);
     return;
+/* BRANCH CODE
+const SNAPSHOT_HZ = 15;
+let lastSnapshotTime = 0;
+
+function tick() {
+  if (!gameState || !sim) return;
+
+  sim.updateGame(gameState, TICK_MS / 1000);
+
+  const now = Date.now();
+  if (now - lastSnapshotTime > 1000 / SNAPSHOT_HZ) {
+    lastSnapshotTime = now;
+    const snapshot = sim.getSnapshot(gameState);
+    io.emit(SERVER_EVENTS.GAME_STATE, { snapshot });
+  }
+  
+  if (gameState.phase === "ended") {
+    stopGame();
+    */
   }
 
   broadcastRoomState(code);

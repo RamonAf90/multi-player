@@ -19,6 +19,7 @@ const VALID_KEYS = [
  * Initialize keyboard input listeners
  */
 export function initInput() {
+  console.log("initInput called"); // temporary
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
 }
@@ -56,7 +57,7 @@ function onKeyDown(event) {
   event.preventDefault();
 
   // Ignore auto-repeat
-  if (event.repeat) return;
+  //if (event.repeat) return;
 
   keyState[event.code] = true;
 }

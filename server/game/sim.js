@@ -15,6 +15,30 @@ export function createGame(players) {
 export function updateGame(state, dt) {
     if (state.phase !== "running") return;
 
+    for (const player of state.players) {
+        if (!player.alive) continue;
+
+        // cooldown handling
+        if (player.moveCooldown > 0) {
+            player.moveCooldown -= dt;
+        }
+
+        //movement
+        //console.log("Trying move:", player.id, player.input.move, player.moveCooldown);
+        if (player.moveCooldown <= 0 && player.input.move) {
+            console.log("here");
+            movePlayer(state, player, player.input.move);
+            console.log("SERVER MOVED: ", player.id, player.x, player.y, "input:", player.input.move);
+            player.moveCooldown = 0.15; // 150 ms per step
+        }
+
+        // bomb placement
+        if (player.input.placeBomb) {
+            tryPlaceBomb(state, player);
+            player.input.placeBomb = false;
+        }
+    }
+
     updateBombs(state, dt);
     updateTimer(state, dt);
     updateWinCondition(state);
@@ -46,19 +70,36 @@ export function getSnapshot(state, viewerId) {
     };
 }
 
-export function applyPlayerInput(state, playerId, input) {
+export function applyPlayerInput(state, input) {
     if (state.phase !== "running") return;
-
+    
+    //console.log("input: ", input);
+    const { playerId, move, placeBomb } = input;
+    
+    //console.log("APPLY INPUT:", playerId, input);
     const player = state.players.find(p => p.id === playerId);
-    if (!player || !player.alive) return;
-
+    if (!player) {
+        console.log("player not found!", playerId);
+        return;
+    }
+    if (!player.alive) {
+        console.log("player not alive", playerId);
+        return
+    }
+    //} || !player.alive) return;
+    /*
     if (input.move) {
         movePlayer(state, player, input.move);
     }
 
     if (input.placeBomb) {
         tryPlaceBomb(state, player);
-    }
+    } */
+
+    player.input.move = input.move;
+    //console.log("player.input.move:");
+    //console.log(player.input.move);
+    player.input.placeBomb = input.placeBomb
 }
 
 

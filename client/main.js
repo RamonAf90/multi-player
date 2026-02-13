@@ -61,8 +61,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // When server starts game, lobby dispatches this event
   window.addEventListener("game:start", (e) => {
-    const { socket, snapshot } = e.detail;
-    startGame(socket, snapshot);
+    const { socket, snapshot, playerId } = e.detail;
+    startGame(socket, snapshot, playerId);
   });
 
   // Copy room code button
@@ -104,12 +104,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* ---------------- Game Lifecycle ---------------- */
 
-function startGame(socket, snapshot) {
+function startGame(socket, snapshot, playerId) {
   if (gameRunning) return;
 
   gameRunning = true;
   paused = false;
   gameSocket = socket;
+  gameSocket.playerId = playerId;
 
   showScreen("game");
 
@@ -136,6 +137,7 @@ function startGame(socket, snapshot) {
 
   // Listen to authoratice server updates
   socket.on(SERVER_EVENTS.GAME_STATE, ({ snapshot }) => {
+    // console.log("Snapshot arrived", snapshot);
     // snapshot contains all players, bombs, explosions
     renderSnapshot(snapshot);
   })
@@ -193,11 +195,16 @@ function getPlayerCell() {
 */
 /* ---------------- Game Loop ---------------- */
 
+let frameCount = 0; // temporary
 function gameLoop(dt) {
+  console.log("gameloop called");
+ // frameCount++;
+  //if (frameCount % 60 === 0) console.log("Frame:", frameCount);
   if (!gameSocket || paused) return;
 
   // collect input
   const inputPayload = {
+    playerId: gameSocket.playerId,
     move: null,
     placeBomb: false,
   };

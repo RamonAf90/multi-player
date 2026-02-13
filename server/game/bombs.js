@@ -58,7 +58,7 @@ function triggerExplosion(state, bomb) {
         cells,
         timer: 0,
     });
-
+    console.log("Explosion cells", cells);
     damagePlayers(state, cells, bomb.ownerId);
 }
 
@@ -88,7 +88,7 @@ function calculateExplosionCells(state, cx, cy) {
             const x = cx + dx * i;
             const y = cy + dy * i;
 
-            const cell = getCell(state, x, y);
+            const cell = getCell(state.grid.cells, x, y);
 
             if (cell === CELL.SOLID) break;
 
