@@ -1,48 +1,265 @@
 /**
- * Lobby screen logic: player list + lead start button.
+ * Lobby screen logic (Multi-room + Ready + Chat + Bot + Leave)
+ * Incremental: keeps compatibility with older single-lobby events.
  */
 
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
+import { ROOM_EVENTS, ROOM_SERVER_EVENTS } from "/shared/events.js";
 import { showScreen } from "./screens.js";
 
-/**
- * Initialize the lobby UI. Renders player list, handles start button.
- * Dispatches 'game:start' custom event when server sends game:start (Person C listens).
- * @param {import("socket.io-client").Socket} socket
- * @param {{ players: Array<{ id: string, name: string, isLead: boolean }>, canStart: boolean }=} initialState
- */
-export function initLobby(socket, initialState) {
-  // Support both Person A's test page (#player-list) and main app (#lobby-player-list)
+export function initLobby(socket) {
+  // --- Phase 1: choice ---
+  const createSection = document.getElementById("create-section");
+  const joinSection = document.getElementById("join-section");
+  const createBtn = document.getElementById("create-room-btn");
+  const joinBtn = document.getElementById("join-room-btn");
+  const roomCodeInput = document.getElementById("room-code-input");
+
+  // --- Phase 2: room ---
+  const roomSection = document.getElementById("room-section");
+  const roomCodeEl = document.getElementById("room-code");
+  const playersSection = document.getElementById("players-section");
   const playerList =
     document.getElementById("player-list") ||
     document.getElementById("lobby-player-list");
-  const readyButton = document.getElementById("ready-button");
 
-  if (!playerList || !readyButton) return;
+  // --- Footer controls (new HTML) ---
+  const footer = document.getElementById("lobby-footer");
+  const readyBtn = document.getElementById("ready-btn");
+  const startBtn = document.getElementById("start-btn");
+  const addBotBtn = document.getElementById("add-bot-btn");
+  const leaveBtn = document.getElementById("leave-btn");
 
-  ensureLobbyWrapper(playerList, readyButton);
-  readyButton.textContent = "Start Game";
-  readyButton.style.display = "none";
+  // --- Legacy button (older HTML) ---
+  const legacyReadyButton = document.getElementById("ready-button");
 
-  // If server provided initial state with JOIN_OK, render it immediately
-  if (initialState && Array.isArray(initialState.players)) {
-    renderPlayerList(playerList, initialState.players);
-    const canStart = !!initialState.canStart;
-    readyButton.style.display = canStart ? "block" : "none";
-    readyButton.disabled = !canStart;
+  // --- Chat (lobby + in-game) ---
+  const chatSection = document.getElementById("chat-section");
+  const chatMessages = document.getElementById("chat-messages");
+  const chatInput = document.getElementById("chat-input");
+  const chatSendBtn = document.getElementById("chat-send-btn");
+
+  const gameChatMessages = document.getElementById("game-chat-messages");
+  const gameChatInput = document.getElementById("game-chat-input");
+  const gameChatSendBtn = document.getElementById("game-chat-send-btn");
+
+  const lobbyError = document.getElementById("lobby-error");
+
+  if (!playerList) return;
+
+  // --- local UI state ---
+  let inRoom = false;
+  let myReady = false;
+
+  // Initial state: only create/join visible
+  enterChoiceMode();
+
+  // ----------------------------
+  // UI: Phase transitions
+  // ----------------------------
+
+  function enterChoiceMode() {
+    inRoom = false;
+    myReady = false;
+
+    createSection?.classList.remove("hidden");
+    joinSection?.classList.remove("hidden");
+
+    roomSection?.classList.add("hidden");
+    playersSection?.classList.add("hidden");
+    chatSection?.classList.add("hidden");
+    footer?.classList.add("hidden");
+
+    // legacy
+    if (legacyReadyButton) legacyReadyButton.classList.add("hidden");
+
+    if (roomCodeEl) roomCodeEl.textContent = ".....";
+    renderPlayerList(playerList, []);
+    setError("");
   }
 
-  socket.on(SERVER_EVENTS.LOBBY_STATE, (state) => {
-    renderPlayerList(playerList, state.players);
-    const canStart = state.canStart;
-    readyButton.style.display = canStart ? "block" : "none";
-    readyButton.disabled = !canStart;
+  function enterRoomMode(state) {
+    inRoom = true;
+
+    createSection?.classList.add("hidden");
+    joinSection?.classList.add("hidden");
+
+    roomSection?.classList.remove("hidden");
+    playersSection?.classList.remove("hidden");
+    chatSection?.classList.remove("hidden");
+    footer?.classList.remove("hidden");
+
+    // show room code
+    if (roomCodeEl && state?.roomCode) roomCodeEl.textContent = state.roomCode;
+
+    // render players
+    renderPlayerList(playerList, state?.players || []);
+
+    // buttons
+    const isLead = !!state?.isLead;
+    const canStart = !!state?.canStart;
+
+    if (readyBtn) {
+      readyBtn.disabled = false;
+      readyBtn.textContent = myReady ? "Unready" : "Ready";
+    }
+
+    if (startBtn) {
+      startBtn.disabled = !(isLead && canStart);
+    }
+
+    if (addBotBtn) {
+      addBotBtn.disabled = !isLead;
+    }
+
+    // legacy ready-button compatibility: map it to start (old UI)
+    if (legacyReadyButton) {
+      legacyReadyButton.textContent = "Start Game";
+      legacyReadyButton.classList.toggle("hidden", !(isLead && canStart));
+      legacyReadyButton.disabled = !(isLead && canStart);
+    }
+
+    setError("");
+  }
+
+  // ----------------------------
+  // Click handlers (phase 1)
+  // ----------------------------
+
+  createBtn?.addEventListener("click", () => {
+    if (inRoom) return;
+    setError("");
+    socket.emit(ROOM_EVENTS.ROOM_CREATE);
   });
 
-  readyButton.addEventListener("click", () => {
+  joinBtn?.addEventListener("click", () => {
+    if (inRoom) return;
+
+    const code = String(roomCodeInput?.value || "")
+      .trim()
+      .toUpperCase();
+
+    if (!code) {
+      setError("Enter a room code");
+      return;
+    }
+
+    setError("");
+    socket.emit(ROOM_EVENTS.ROOM_JOIN, { roomCode: code });
+  });
+
+  // ----------------------------
+  // Lobby controls (phase 2)
+  // ----------------------------
+
+  readyBtn?.addEventListener("click", () => {
+    if (!inRoom) return;
+    myReady = !myReady;
+    readyBtn.textContent = myReady ? "Unready" : "Ready";
+    socket.emit(ROOM_EVENTS.READY_SET, { ready: myReady });
+  });
+
+  startBtn?.addEventListener("click", () => {
+    if (!inRoom) return;
     socket.emit(EVENTS.START);
   });
 
+  addBotBtn?.addEventListener("click", () => {
+    if (!inRoom) return;
+    socket.emit(ROOM_EVENTS.ADD_BOT);
+  });
+
+  leaveBtn?.addEventListener("click", () => {
+    if (!inRoom) {
+      // Already in choice mode, go back to join screen by disconnecting.
+      socket.disconnect();
+      showScreen("join");
+      return;
+    }
+
+    socket.emit(ROOM_EVENTS.ROOM_LEAVE);
+    // Clean reset UX: go back to join screen (fresh join flow)
+    socket.disconnect();
+    showScreen("join");
+  });
+
+  // Legacy button click (older HTML)
+  legacyReadyButton?.addEventListener("click", () => {
+    socket.emit(EVENTS.START);
+  });
+
+  // ----------------------------
+  // Chat sending
+  // ----------------------------
+
+  function sendChatFrom(inputEl) {
+    if (!inRoom) return;
+    const msg = String(inputEl?.value || "").trim();
+    if (!msg) return;
+    inputEl.value = "";
+    socket.emit(ROOM_EVENTS.CHAT_SEND, { message: msg });
+  }
+
+  chatSendBtn?.addEventListener("click", () => sendChatFrom(chatInput));
+  chatInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendChatFrom(chatInput);
+  });
+
+  gameChatSendBtn?.addEventListener("click", () => sendChatFrom(gameChatInput));
+  gameChatInput?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") sendChatFrom(gameChatInput);
+  });
+
+  // ----------------------------
+  // Socket listeners (new multi-room)
+  // ----------------------------
+
+  socket.on(ROOM_SERVER_EVENTS.ROOM_JOINED, (state) => {
+    // Joining a room should reset ready state
+    myReady = false;
+    enterRoomMode(state);
+  });
+
+  socket.on(ROOM_SERVER_EVENTS.ROOM_STATE, (state) => {
+    if (!inRoom) {
+      // If server pushes room state, treat it as we're in room.
+      myReady = !!myReady; // keep local toggle
+    }
+    enterRoomMode(state);
+  });
+
+  socket.on(ROOM_SERVER_EVENTS.ROOM_ERR, (payload) => {
+    setError(payload?.message || "Room error");
+  });
+
+  socket.on(ROOM_SERVER_EVENTS.CHAT_MESSAGE, (payload) => {
+    appendChat(payload);
+  });
+
+  // ----------------------------
+  // Socket listeners (legacy single-lobby compatibility)
+  // ----------------------------
+
+  socket.on(SERVER_EVENTS.LOBBY_STATE, (state) => {
+    // Older server path: no room code, no ready, only start lead gating
+    // We still show something usable.
+    createSection?.classList.add("hidden");
+    joinSection?.classList.add("hidden");
+
+    roomSection?.classList.add("hidden"); // no room in old mode
+    playersSection?.classList.remove("hidden");
+    footer?.classList.add("hidden"); // old mode didn't have ready/chat
+
+    renderPlayerList(playerList, state.players);
+
+    if (legacyReadyButton) {
+      legacyReadyButton.textContent = "Start Game";
+      legacyReadyButton.classList.toggle("hidden", !state.canStart);
+      legacyReadyButton.disabled = !state.canStart;
+    }
+  });
+
+  // Game start (shared)
   socket.on(SERVER_EVENTS.GAME_START, (payload) => {
     showScreen("game");
     window.dispatchEvent(
@@ -53,24 +270,55 @@ export function initLobby(socket, initialState) {
   });
 
   socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {
-    console.error("Lobby error:", payload?.message);
+    setError(payload?.message || "Error");
   });
 
   socket.on("disconnect", () => {
+    enterChoiceMode();
     showScreen("join");
   });
-}
 
-function ensureLobbyWrapper(playerList, readyButton) {
-  if (playerList.closest(".lobby-content")) return;
-  const wrapper = document.createElement("div");
-  wrapper.className = "lobby-content";
-  const parent = playerList.parentElement;
-  if (!parent) return;
-  parent.insertBefore(wrapper, playerList);
-  wrapper.appendChild(playerList);
-  if (readyButton && readyButton.parentElement === parent) {
-    wrapper.appendChild(readyButton);
+  // ----------------------------
+  // Helpers
+  // ----------------------------
+
+  function setError(msg) {
+    if (!lobbyError) return;
+    lobbyError.textContent = msg || "";
+  }
+
+  function appendChat(payload) {
+    const name = String(payload?.name || "Unknown");
+    const message = String(payload?.message || "");
+    if (!message) return;
+
+    // lobby messages
+    if (chatMessages) {
+      chatMessages.appendChild(makeChatLine(name, message));
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // in-game messages
+    if (gameChatMessages) {
+      gameChatMessages.appendChild(makeChatLine(name, message));
+      gameChatMessages.scrollTop = gameChatMessages.scrollHeight;
+    }
+  }
+
+  function makeChatLine(name, message) {
+    const line = document.createElement("div");
+    line.className = "chat-message";
+
+    const author = document.createElement("span");
+    author.className = "author";
+    author.textContent = `${name}:`;
+
+    const text = document.createElement("span");
+    text.textContent = ` ${message}`;
+
+    line.appendChild(author);
+    line.appendChild(text);
+    return line;
   }
 }
 
@@ -78,8 +326,18 @@ function renderPlayerList(container, players) {
   container.innerHTML = "";
   for (const p of players || []) {
     const li = document.createElement("li");
-    li.textContent = p.isLead ? `${p.name} (lead)` : p.name;
-    if (p.isLead) li.classList.add("lead");
+
+    const lead = !!p.isLead;
+    const ready = p.isReady === true; // may be undefined in legacy mode
+
+    let label = p.name;
+    if (lead) label += " (lead)";
+    if (p.isBot) label += " (bot)";
+    if (p.isReady !== undefined) label += ready ? " ✅" : " ⏳";
+
+    li.textContent = label;
+
+    if (lead) li.classList.add("lead");
     container.appendChild(li);
   }
 }

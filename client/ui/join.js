@@ -1,22 +1,19 @@
 /**
- * Join screen logic: connect to server, join with unique name.
+ * Join screen logic: connect to server, register session with name.
+ * After successful JOIN, switches to lobby screen.
  */
 
 import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
 
-  /**
-   * Initialize the join form. Connects to server on submit, emits join with name.
-   * On success, shows lobby and calls onJoined(socket, payload).
-   * @param {Object} options
-   * @param {(socket: import("socket.io-client").Socket, payload: any) => void} options.onJoined - called when join succeeds
-   */
 export function initJoinForm({ onJoined }) {
   const nameInput = document.getElementById("player-name-input");
   const joinButton = document.getElementById("join-button");
 
   if (!nameInput || !joinButton) return;
+
+  const defaultLabel = joinButton.textContent || "start";
 
   joinButton.addEventListener("click", handleJoin);
   nameInput.addEventListener("keydown", (e) => {
@@ -24,7 +21,8 @@ export function initJoinForm({ onJoined }) {
   });
 
   function handleJoin() {
-    const name = nameInput?.value?.trim() || "";
+    const name = nameInput.value.trim();
+
     if (!name) {
       showError("Please enter your name");
       return;
@@ -42,7 +40,11 @@ export function initJoinForm({ onJoined }) {
 
     socket.on(SERVER_EVENTS.JOIN_OK, (payload) => {
       setBusy(false);
+
+      // Only session registration happened here.
+      // Room create/join happens in lobby screen.
       showScreen("lobby");
+
       onJoined(socket, payload);
     });
 
@@ -58,6 +60,11 @@ export function initJoinForm({ onJoined }) {
       showError("Could not connect to server");
     });
   }
+
+  function setBusy(busy) {
+    joinButton.disabled = busy;
+    joinButton.textContent = busy ? "Connecting…" : defaultLabel;
+  }
 }
 
 function getServerUrl() {
@@ -65,21 +72,12 @@ function getServerUrl() {
   return `${protocol}//${hostname}:${port || (protocol === "https:" ? 443 : 80)}`;
 }
 
-function setBusy(busy) {
-  const btn = document.getElementById("join-button");
-  if (btn) {
-    btn.disabled = busy;
-    btn.textContent = busy ? "Connecting…" : "Join";
-  }
-}
-
 function showError(message) {
   let el = document.getElementById("join-error");
   if (!el) {
     el = document.createElement("p");
     el.id = "join-error";
-    el.style.color = "#f44336";
-    el.style.marginTop = "8px";
+    el.className = "error";
     const panel = document.querySelector("#screen-join .panel");
     panel?.appendChild(el);
   }

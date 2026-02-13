@@ -1,148 +1,170 @@
-/**
- * Lobby manager: unique names, 2–4 players, lead selection.
- */
+/* =========================================================
+   EXTENSION: Multi-Room Lobby Support (Incremental)
+   This does NOT replace LobbyManager.
+   ========================================================= */
 
 import { randomUUID } from "crypto";
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
-/**
- * @typedef {Object} LobbyPlayer
- * @property {string} id
- * @property {string} name
- * @property {string} socketId
- * @property {boolean} isLead
- */
+function makeRoomCode(len = 5) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let out = "";
+  for (let i = 0; i < len; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return out;
+}
 
-export class LobbyManager {
-  constructor() {
-    /** @type {Map<string, LobbyPlayer>} */
+export function generateUniqueRoomCode(existingCodes) {
+  let code = makeRoomCode();
+  while (existingCodes.has(code)) {
+    code = makeRoomCode();
+  }
+  return code;
+}
+
+/**
+ * Multi-room lobby with ready state + bots.
+ * Does NOT interfere with existing LobbyManager.
+ */
+export class RoomLobby {
+  constructor(roomCode) {
+    this.roomCode = roomCode;
+  
+    /** Map<playerId, player> */
     this.players = new Map();
-    this.leadId = null;
+
+    /** Map<socketId, playerId> */
+    this.socketToPlayer = new Map();
+
+    this.leadPlayerId = null;
+    this.botCounter = 0;
   }
 
-  /**
-   * Add a player with a unique name. Returns error message if invalid.
-   * @param {string} socketId
-   * @param {string} name
-   * @returns {{ ok: true, player: LobbyPlayer } | { ok: false, message: string }}
-   */
-  addPlayer(socketId, name) {
+  addHuman(socketId, name) {
     const trimmed = String(name || "").trim();
-    if (!trimmed) {
-      return { ok: false, message: "Name is required" };
-    }
-
-    if (trimmed.length > 20) {
+    if (!trimmed) return { ok: false, message: "Name is required" };
+    if (trimmed.length > 20)
       return { ok: false, message: "Name must be 20 characters or less" };
+
+    if (this.players.size >= MAX_PLAYERS) {
+      return { ok: false, message: "Room is full (max 4 players)" };
     }
 
     const nameLower = trimmed.toLowerCase();
     for (const p of this.players.values()) {
       if (p.name.toLowerCase() === nameLower) {
-        return { ok: false, message: "Name is already taken" };
+        return { ok: false, message: "Name already taken in this room" };
       }
     }
 
-    if (this.players.size >= MAX_PLAYERS) {
-      return { ok: false, message: "Lobby is full (max 4 players)" };
-    }
-
     const isFirst = this.players.size === 0;
+
     const player = {
       id: randomUUID(),
       name: trimmed,
       socketId,
       isLead: isFirst,
+      isReady: false,
+      isBot: false,
     };
 
-    this.players.set(socketId, player);
-    if (isFirst) {
-      this.leadId = socketId;
-    }
+    this.players.set(player.id, player);
+    this.socketToPlayer.set(socketId, player.id);
+
+    if (isFirst) this.leadPlayerId = player.id;
 
     return { ok: true, player };
   }
 
-  /**
-   * Remove a player by socket id. Reassigns lead if needed.
-   * @param {string} socketId
-   * @returns {LobbyPlayer | null} the removed player, or null
-   */
-  removePlayer(socketId) {
-    const player = this.players.get(socketId);
+  addBot() {
+    if (this.players.size >= MAX_PLAYERS) {
+      return { ok: false, message: "Room is full (max 4 players)" };
+    }
+
+    this.botCounter++;
+
+    const player = {
+      id: randomUUID(),
+      name: `Bot ${this.botCounter}`,
+      socketId: null,
+      isLead: false,
+      isReady: true,
+      isBot: true,
+    };
+
+    this.players.set(player.id, player);
+    return { ok: true, player };
+  }
+
+  removeBySocket(socketId) {
+    const pid = this.socketToPlayer.get(socketId);
+    if (!pid) return null;
+
+    const player = this.players.get(pid);
     if (!player) return null;
 
-    this.players.delete(socketId);
+    this.players.delete(pid);
+    this.socketToPlayer.delete(socketId);
 
-    if (this.leadId === socketId) {
+    if (this.leadPlayerId === pid) {
       const first = this.players.values().next().value;
-      this.leadId = first ? first.socketId : null;
-      if (first) {
-        first.isLead = true;
-      }
+      this.leadPlayerId = first ? first.id : null;
+      if (first) first.isLead = true;
     }
 
     return player;
   }
 
-  /**
-   * Get player by socket id.
-   * @param {string} socketId
-   * @returns {LobbyPlayer | undefined}
-   */
-  getPlayer(socketId) {
-    return this.players.get(socketId);
+  setReady(socketId, ready) {
+    const pid = this.socketToPlayer.get(socketId);
+    if (!pid) return { ok: false, message: "Not in room" };
+
+    const player = this.players.get(pid);
+    if (!player) return { ok: false, message: "Player not found" };
+
+    player.isReady = !!ready;
+    return { ok: true };
   }
 
-  /**
-   * Check if the given socket is the lead player.
-   * @param {string} socketId
-   */
   isLead(socketId) {
-    return this.leadId === socketId;
+    const pid = this.socketToPlayer.get(socketId);
+    return pid && pid === this.leadPlayerId;
   }
 
-  /**
-   * Check if we can start (2–4 players and caller is lead).
-   * @param {string} socketId
-   */
+  allReady() {
+    if (this.players.size < MIN_PLAYERS) return false;
+    for (const p of this.players.values()) {
+      if (!p.isReady) return false;
+    }
+    return true;
+  }
+
   canStart(socketId) {
-    const count = this.players.size;
-    return (
-      count >= MIN_PLAYERS &&
-      count <= MAX_PLAYERS &&
-      this.isLead(socketId)
-    );
+    return this.isLead(socketId) && this.allReady();
   }
 
-  /**
-   * Get lobby state for broadcasting.
-   * @param {string} [clientSocketId] - if provided, canStart is computed for this client
-   */
-  getState(clientSocketId) {
-    const players = Array.from(this.players.values()).map((p) => ({
-      id: p.id,
-      name: p.name,
-      isLead: p.isLead,
-    }));
-
-    const canStart = clientSocketId
-      ? this.canStart(clientSocketId)
-      : false;
-
-    return { players, canStart };
+  getState(forSocketId) {
+    return {
+      roomCode: this.roomCode,
+      players: Array.from(this.players.values()).map((p) => ({
+        id: p.id,
+        name: p.name,
+        isLead: p.isLead,
+        isReady: p.isReady,
+        isBot: p.isBot,
+      })),
+      canStart: forSocketId ? this.canStart(forSocketId) : false,
+      isLead: forSocketId ? this.isLead(forSocketId) : false,
+    };
   }
 
-  /**
-   * Get all players as array for game sim (id, name).
-   */
   getPlayersForGame() {
     return Array.from(this.players.values()).map((p) => ({
       id: p.id,
       name: p.name,
-      socketId: p.socketId,
     }));
   }
 

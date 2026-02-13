@@ -37,6 +37,11 @@ body {
   display: none;
 }
 
+.hidden {
+  display: none !important;
+}
+
+
 .screen h1 {
   margin-bottom: 24px;
   font-size: 32px;
@@ -537,3 +542,125 @@ button:hover {
   }
 }
 
+/* ============================= */
+/* ===== Lobby Enhancements ==== */
+/* ============================= */
+
+.player-list {
+  margin-bottom: 24px;
+  text-align: center;
+}
+
+.player-list ul {
+  list-style: none;
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.player-list li {
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #111;
+  border: 1px solid #333;
+  min-width: 180px;
+}
+
+.player-list li.lead {
+  border-color: #ff9800;
+  color: #ff9800;
+}
+
+/* ===== Lobby Footer ===== */
+
+.lobby-footer {
+  margin-top: 24px;
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.lobby-footer button {
+  min-width: 120px;
+}
+
+#start-btn {
+  background: linear-gradient(180deg, #ff9800, #e68900);
+  color: #111;
+  border: none;
+}
+
+#start-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ===== Chat ===== */
+
+.chat {
+  width: 420px;
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat h3 {
+  margin-bottom: 8px;
+  font-size: 18px;
+  color: #ff9800;
+  font-family: "Bangers", cursive;
+  letter-spacing: 1px;
+}
+
+.chat-messages {
+  height: 160px;
+  overflow-y: auto;
+  background: #111;
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.chat-message {
+  margin-bottom: 6px;
+}
+
+.chat-message .author {
+  color: #ff9800;
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+.chat-input {
+  display: flex;
+  gap: 8px;
+}
+
+.chat-input input {
+  flex: 1;
+}
+
+/* In-game chat smaller and positioned */
+.game-chat {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  width: 300px;
+  background: rgba(0, 0, 0, 0.75);
+  padding: 10px;
+  border-radius: 10px;
+}
+
+/* ===== Error Text ===== */
+
+.error {
+  margin-top: 10px;
+  color: #ff4d4d;
+  font-size: 14px;
+  min-height: 18px;
+  text-align: center;
+}

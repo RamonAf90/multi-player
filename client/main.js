@@ -48,9 +48,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Server-backed join + lobby flow
   initJoinForm({
-    onJoined: (socket, payload) => {
+    onJoined: (socket) => {
       // join.js already does showScreen("lobby");
-      initLobby(socket, payload);
+      initLobby(socket);
     },
   });
 
@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", () => {
   if (copyBtn && roomCodeEl) {
     copyBtn.addEventListener("click", async () => {
       const code = roomCodeEl.textContent?.trim();
-      if (!code) return;
+      if (!code || code === ".....") return;
 
       try {
         if (navigator.clipboard?.writeText) {
