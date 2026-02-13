@@ -280,11 +280,11 @@ button:hover {
 
 /* Faster pulse on join */
 .logo-wrapper.fast {
-  animation-duration: 0.7s;
+  animation-duration: 0.6s;
 }
 
 .logo-wrapper.fast .game-logo {
-  animation-duration: 0.7s;
+  animation-duration: 0.6s;
 }
 
 /* Fade out animation */

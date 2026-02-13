@@ -10,6 +10,7 @@ import { showScreen } from "./screens.js";
 export function initJoinForm({ onJoined }) {
   const nameInput = document.getElementById("player-name-input");
   const joinButton = document.getElementById("join-button");
+  const logoWrapper = document.querySelector(".logo-wrapper");
 
   if (!nameInput || !joinButton) return;
 
@@ -31,6 +32,22 @@ export function initJoinForm({ onJoined }) {
     setBusy(true);
     showError("");
 
+    // --- Trigger animation ---
+    if (logoWrapper) {
+      logoWrapper.classList.add("fast");
+
+      setTimeout(() => {
+        logoWrapper.classList.add("fade-out");
+      }, 1400);
+    }
+
+    // Delay connection until animation finishes
+    setTimeout(() => {
+      connectToServer(name);
+    }, 1990);
+  }
+
+  function connectToServer(name) {
     const serverUrl = getServerUrl();
     const socket = io(serverUrl, { autoConnect: true });
 
@@ -39,26 +56,33 @@ export function initJoinForm({ onJoined }) {
     });
 
     socket.on(SERVER_EVENTS.JOIN_OK, (payload) => {
+      resetLogo();
       setBusy(false);
-
       // Only session registration happened here.
       // Room create/join happens in lobby screen.
       showScreen("lobby");
-
       onJoined(socket, payload);
     });
 
     socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {
+      resetLogo();
       setBusy(false);
       socket.disconnect();
       showError(payload?.message || "Join failed");
     });
 
     socket.on("connect_error", () => {
+      resetLogo();
       setBusy(false);
       socket.disconnect();
       showError("Could not connect to server");
     });
+  }
+
+  function resetLogo() {
+    if (!logoWrapper) return;
+    logoWrapper.classList.remove("fast");
+    logoWrapper.classList.remove("fade-out");
   }
 
   function setBusy(busy) {
