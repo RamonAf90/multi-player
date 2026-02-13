@@ -57,40 +57,56 @@
           </div>
         </div>
 
-        <!-- ===== PHASE 2: Room Info ===== -->
-        <div id="room-section" class="hidden">
-          <span>Room Code</span>
-          <div class="room-code">
-            <code id="room-code">.....</code>
-            <button id="copy-room-code">Copy</button>
+        <!-- ===== PHASE 2: Layout Wrapper ===== -->
+        <div class="lobby-layout">
+
+          <!-- LEFT SIDE -->
+          <div class="lobby-left">
+
+            <!-- Room Info -->
+            <div id="room-section" class="hidden">
+              <span>Room Code</span>
+              <div class="room-code">
+                <code id="room-code">.....</code>
+                <button id="copy-room-code">Copy</button>
+              </div>
+            </div>
+
+            <!-- Players -->
+            <div id="players-section" class="player-list hidden">
+              <h3>Players</h3>
+              <ul id="lobby-player-list"></ul>
+            </div>
+
+            <!-- Lobby Controls -->
+            <div class="lobby-footer hidden" id="lobby-footer">
+              <button id="ready-btn">Ready</button>
+              <button id="start-btn" disabled>Start Game</button>
+              <button id="add-bot-btn" disabled>Add Bot</button>
+              <button id="leave-btn">Leave</button>
+            </div>
+
           </div>
-        </div>
 
-        <!-- Players -->
-        <div id="players-section" class="player-list hidden">
-          <h3>Players</h3>
-          <ul id="lobby-player-list"></ul>
-        </div>
+          <!-- RIGHT SIDE -->
+          <div class="lobby-right">
 
-        <!-- Chat -->
-        <div id="chat-section" class="chat hidden">
-          <h3>Chat</h3>
-          <div id="chat-messages" class="chat-messages"></div>
-          <div class="chat-input">
-            <input id="chat-input" placeholder="Type a message..." maxlength="300" />
-            <button id="chat-send-btn">Send</button>
+            <!-- Chat -->
+            <div id="chat-section" class="chat hidden">
+              <h3>Chat</h3>
+              <div id="chat-messages" class="chat-messages"></div>
+              <div class="chat-input">
+                <input id="chat-input" placeholder="Type a message..." maxlength="300" />
+                <button id="chat-send-btn">Send</button>
+              </div>
+            </div>
+
           </div>
-        </div>
 
-        <!-- Lobby Controls -->
-        <div class="lobby-footer hidden" id="lobby-footer">
-          <button id="ready-btn">Ready</button>
-          <button id="start-btn" disabled>Start Game</button>
-          <button id="add-bot-btn" disabled>Add Bot</button>
-          <button id="leave-btn">Leave</button>
         </div>
 
         <p id="lobby-error" class="error"></p>
+
       </section>
 
       <!-- GAME SCREEN -->

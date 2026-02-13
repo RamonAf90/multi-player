@@ -45,6 +45,9 @@ export function initLobby(socket) {
 
   const lobbyError = document.getElementById("lobby-error");
 
+  const lobbyLayout = document.querySelector(".lobby-layout");
+
+
   if (!playerList) return;
 
   // --- local UI state ---
@@ -69,6 +72,8 @@ export function initLobby(socket) {
     playersSection?.classList.add("hidden");
     chatSection?.classList.add("hidden");
     footer?.classList.add("hidden");
+    lobbyLayout?.classList.add("hidden");
+
 
     // legacy
     if (legacyReadyButton) legacyReadyButton.classList.add("hidden");
@@ -88,6 +93,7 @@ export function initLobby(socket) {
     playersSection?.classList.remove("hidden");
     chatSection?.classList.remove("hidden");
     footer?.classList.remove("hidden");
+    lobbyLayout?.classList.remove("hidden");
 
     // show room code
     if (roomCodeEl && state?.roomCode) roomCodeEl.textContent = state.roomCode;
