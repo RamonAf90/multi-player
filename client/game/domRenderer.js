@@ -227,6 +227,23 @@ export function renderExplosions(cells, durationMs = 300) {
   }
 }
 
+  /** ---------------- HUD ---------------- **/
+
+export function renderHUDFromSnapshot(snapshot) {
+  // Player-specific info
+  if (snapshot.players) {
+    const me = snapshot.players.find(p => p.id === snapshot.you);
+    if (me) {
+      setLives(me.lives);
+      setScore(me.score);
+    }
+  }
+
+  // Timer
+  if (snapshot.timeRemaining !== undefined) {
+    setTimer(snapshot.timeRemaining);
+  }
+}
 
 
 /**
@@ -250,18 +267,7 @@ export function renderSnapshot(snapshot) {
     });
   }
 
-  /** ---------------- HUD ---------------- **/
-  if (snapshot.players) {
-    const me = snapshot.players.find(p => p.id === snapshot.you);
-    if (me) {
-      setLives(me.lives);
-      setScore(me.score);
-    }
-  }
-
-  if (snapshot.timeRemaining !== undefined) {
-    setTimer(snapshot.timeRemaining);
-  }
+  renderHUDFromSnapshot(snapshot);
 }
 
 export function resetRenderer() {

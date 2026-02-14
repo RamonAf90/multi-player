@@ -22,15 +22,6 @@ export function initHUD() {
   setTimer(0);
 }
 
-/**
- * Update HUD timer using delta time
- * @param {number} dt
- */
-export function updateHUD(dt) {
-  timeAccumulator += dt;
-  timerEl.textContent = Math.floor(timeAccumulator);
-}
-
 /* --------- Setters --------- */
 
 export function setScore(value) {
@@ -55,3 +46,15 @@ export function resetHUD() {
   setLives(3);
   setTimer(0);
 }
+
+
+// server handles this
+/**
+ * Update HUD timer using delta time
+ * @param {number} dt
+ */
+/*
+export function updateHUD(dt) {
+  timeAccumulator += dt;
+  timerEl.textContent = Math.floor(timeAccumulator);
+}*/
