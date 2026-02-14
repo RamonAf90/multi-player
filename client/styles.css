@@ -332,6 +332,16 @@ button:hover {
   color: #ff9800;
 }
 
+.current-username {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #111;
+  border: 1px solid #333;
+  font-size: 16px;
+  word-break: break-word;
+}
+
 .lobby-card.hidden {
   opacity: 0;
   transform: scale(0.95);

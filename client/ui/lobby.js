@@ -11,9 +11,12 @@ export function initLobby(socket) {
   // --- Phase 1: choice ---
   const createSection = document.getElementById("create-section");
   const joinSection = document.getElementById("join-section");
+  const usernameSection = document.getElementById("username-section");
   const createBtn = document.getElementById("create-room-btn");
   const joinBtn = document.getElementById("join-room-btn");
   const roomCodeInput = document.getElementById("room-code-input");
+  const changeNameChoiceBtn = document.getElementById("change-name-choice-btn");
+  const currentUsernameEl = document.getElementById("current-username");
 
   // --- Phase 2: room ---
   const roomSection = document.getElementById("room-section");
@@ -55,6 +58,9 @@ export function initLobby(socket) {
   // --- local UI state ---
   let inRoom = false;
   let myReady = false;
+  let currentUsername = String(socket?.__sessionName || "").trim();
+
+  updateCurrentUsernameUI();
 
   // Initial state: only create/join visible
   enterChoiceMode();
@@ -69,6 +75,7 @@ export function initLobby(socket) {
 
     createSection?.classList.remove("hidden");
     joinSection?.classList.remove("hidden");
+    usernameSection?.classList.remove("hidden");
 
     roomSection?.classList.add("hidden");
     playersSection?.classList.add("hidden");
@@ -90,6 +97,7 @@ export function initLobby(socket) {
 
     createSection?.classList.add("hidden");
     joinSection?.classList.add("hidden");
+    usernameSection?.classList.add("hidden");
 
     roomSection?.classList.remove("hidden");
     playersSection?.classList.remove("hidden");
@@ -157,6 +165,14 @@ export function initLobby(socket) {
 
     setError("");
     socket.emit(ROOM_EVENTS.ROOM_JOIN, { roomCode: code });
+  });
+
+  changeNameChoiceBtn?.addEventListener("click", () => {
+    if (inRoom) return;
+    const next = window.prompt("Enter new username:", currentUsername || "");
+    if (next === null) return;
+    setError("");
+    socket.emit(ROOM_EVENTS.ROOM_RENAME, { name: next });
   });
 
   // ----------------------------
@@ -254,6 +270,11 @@ export function initLobby(socket) {
     setError(payload?.message || "Room error");
   });
 
+  socket.on(ROOM_SERVER_EVENTS.SESSION_NAME, (payload) => {
+    currentUsername = String(payload?.name || "").trim();
+    updateCurrentUsernameUI();
+  });
+
   socket.on(ROOM_SERVER_EVENTS.CHAT_MESSAGE, (payload) => {
     appendChat(payload);
   });
@@ -267,6 +288,7 @@ export function initLobby(socket) {
     // We still show something usable.
     createSection?.classList.add("hidden");
     joinSection?.classList.add("hidden");
+    usernameSection?.classList.add("hidden");
 
     roomSection?.classList.add("hidden"); // no room in old mode
     playersSection?.classList.remove("hidden");
@@ -312,6 +334,11 @@ export function initLobby(socket) {
   function setError(msg) {
     if (!lobbyError) return;
     lobbyError.textContent = msg || "";
+  }
+
+  function updateCurrentUsernameUI() {
+    if (!currentUsernameEl) return;
+    currentUsernameEl.textContent = currentUsername || "Unknown";
   }
 
   function appendChat(payload) {

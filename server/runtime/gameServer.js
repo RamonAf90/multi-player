@@ -4,6 +4,7 @@
  */
 
 import { EVENTS, SERVER_EVENTS } from "../../shared/protocol.js";
+import { ROOM_EVENTS, ROOM_SERVER_EVENTS } from "../../shared/events.js";
 import { RoomLobby, generateUniqueRoomCode } from "../lobby/lobby.js";
 
 // dynamic sim import
@@ -32,9 +33,10 @@ export function createGameServer(socketServer) {
 
     socket.on(EVENTS.JOIN, (payload) => handleSessionJoin(socket, payload));
 
-    socket.on("room:create", () => handleCreateRoom(socket));
-    socket.on("room:join", (payload) => handleJoinRoom(socket, payload));
-    socket.on("room:leave", () => handleLeaveRoom(socket));
+    socket.on(ROOM_EVENTS.ROOM_CREATE, () => handleCreateRoom(socket));
+    socket.on(ROOM_EVENTS.ROOM_JOIN, (payload) => handleJoinRoom(socket, payload));
+    socket.on(ROOM_EVENTS.ROOM_LEAVE, () => handleLeaveRoom(socket));
+    socket.on(ROOM_EVENTS.ROOM_RENAME, (payload) => handleRename(socket, payload));
 
     socket.on("lobby:ready:set", (payload) => handleReady(socket, payload));
     socket.on("lobby:bot:add", () => handleAddBot(socket));
@@ -63,6 +65,7 @@ function handleSessionJoin(socket, payload) {
 
   sessions.set(socket.id, { name });
   socket.emit(SERVER_EVENTS.JOIN_OK, { name });
+  socket.emit(ROOM_SERVER_EVENTS.SESSION_NAME, { name });
 }
 
 /* =========================================================
@@ -152,6 +155,42 @@ function handleLeaveRoom(socket) {
     return;
   }
 
+  broadcastRoomState(code);
+}
+
+function handleRename(socket, payload) {
+  const nextName = String(payload?.name || "").trim();
+  if (!nextName) {
+    socket.emit("room:err", { message: "Name is required" });
+    return;
+  }
+  if (nextName.length > 20) {
+    socket.emit("room:err", { message: "Name must be 20 characters or less" });
+    return;
+  }
+
+  const code = getRoomCode(socket);
+  const session = sessions.get(socket.id);
+  if (!session) return;
+
+  if (!code) {
+    // Pre-room rename: update session name used by future room create/join.
+    session.name = nextName;
+    socket.emit(ROOM_SERVER_EVENTS.SESSION_NAME, { name: session.name });
+    return;
+  }
+
+  const room = rooms.get(code);
+  if (!room) return;
+
+  const result = room.lobby.renameBySocket(socket.id, nextName);
+  if (!result.ok) {
+    socket.emit("room:err", { message: result.message });
+    return;
+  }
+
+  if (session) session.name = result.player.name;
+  socket.emit(ROOM_SERVER_EVENTS.SESSION_NAME, { name: session.name });
   broadcastRoomState(code);
 }
 

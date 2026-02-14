@@ -129,6 +129,29 @@ export class RoomLobby {
     return { ok: true };
   }
 
+  renameBySocket(socketId, name) {
+    const pid = this.socketToPlayer.get(socketId);
+    if (!pid) return { ok: false, message: "Not in room" };
+
+    const player = this.players.get(pid);
+    if (!player) return { ok: false, message: "Player not found" };
+
+    const trimmed = String(name || "").trim();
+    if (!trimmed) return { ok: false, message: "Name is required" };
+    if (trimmed.length > 20)
+      return { ok: false, message: "Name must be 20 characters or less" };
+
+    const nameLower = trimmed.toLowerCase();
+    for (const p of this.players.values()) {
+      if (p.id !== player.id && p.name.toLowerCase() === nameLower) {
+        return { ok: false, message: "Name already taken in this room" };
+      }
+    }
+
+    player.name = trimmed;
+    return { ok: true, player };
+  }
+
   isLead(socketId) {
     const pid = this.socketToPlayer.get(socketId);
     return pid && pid === this.leadPlayerId;

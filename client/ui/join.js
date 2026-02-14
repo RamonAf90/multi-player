@@ -56,6 +56,7 @@ export function initJoinForm({ onJoined }) {
     });
 
     socket.on(SERVER_EVENTS.JOIN_OK, (payload) => {
+      socket.__sessionName = String(payload?.name || "").trim();
       resetLogo();
       setBusy(false);
       // Only session registration happened here.
