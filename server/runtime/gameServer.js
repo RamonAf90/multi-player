@@ -37,6 +37,7 @@ export function createGameServer(socketServer) {
     socket.on(ROOM_EVENTS.ROOM_JOIN, (payload) => handleJoinRoom(socket, payload));
     socket.on(ROOM_EVENTS.ROOM_LEAVE, () => handleLeaveRoom(socket));
     socket.on(ROOM_EVENTS.ROOM_RENAME, (payload) => handleRename(socket, payload));
+    socket.on(ROOM_EVENTS.ROOM_REMOVE_PLAYER, (payload) => handleRemovePlayer(socket, payload));
 
     socket.on("lobby:ready:set", (payload) => handleReady(socket, payload));
     socket.on("lobby:bot:add", () => handleAddBot(socket));
@@ -224,6 +225,52 @@ function handleAddBot(socket) {
   if (!room.lobby.isLead(socket.id)) return;
 
   room.lobby.addBot();
+  broadcastRoomState(code);
+}
+
+function handleRemovePlayer(socket, payload) {
+  const code = getRoomCode(socket);
+  if (!code) return;
+  const room = rooms.get(code);
+  if (!room) return;
+  if (room.gameState) return;
+  if (!room.lobby.isLead(socket.id)) return;
+
+  const targetId = String(payload?.playerId || "").trim();
+  if (!targetId) return;
+
+  const requesterId = room.lobby.socketToPlayer.get(socket.id);
+  if (targetId === requesterId) {
+    socket.emit("room:err", { message: "Lead cannot remove themselves" });
+    return;
+  }
+
+  const target = room.lobby.players.get(targetId);
+  if (!target) {
+    socket.emit("room:err", { message: "Player not found" });
+    return;
+  }
+
+  const removed = room.lobby.removeByPlayerId(targetId);
+  if (!removed) return;
+
+  if (removed.socketId) {
+    const targetSocket = io.sockets.sockets.get(removed.socketId);
+    if (targetSocket) {
+      targetSocket.leave(code);
+      clearRoomCode(targetSocket);
+      io.to(targetSocket.id).emit(ROOM_SERVER_EVENTS.ROOM_KICKED, {
+        message: "You were removed by the lead",
+      });
+    }
+  }
+
+  if (room.lobby.playerCount === 0) {
+    if (room.gameState) stopRoom(code);
+    rooms.delete(code);
+    return;
+  }
+
   broadcastRoomState(code);
 }
 

@@ -102,12 +102,18 @@ export class RoomLobby {
   removeBySocket(socketId) {
     const pid = this.socketToPlayer.get(socketId);
     if (!pid) return null;
+    return this.removeByPlayerId(pid);
+  }
+
+  removeByPlayerId(playerId) {
+    const pid = String(playerId || "");
+    if (!pid) return null;
 
     const player = this.players.get(pid);
     if (!player) return null;
 
     this.players.delete(pid);
-    this.socketToPlayer.delete(socketId);
+    if (player.socketId) this.socketToPlayer.delete(player.socketId);
 
     if (this.leadPlayerId === pid) {
       const first = this.players.values().next().value;

@@ -109,7 +109,13 @@ export function initLobby(socket) {
     if (roomCodeEl && state?.roomCode) roomCodeEl.textContent = state.roomCode;
 
     // render players
-    renderPlayerList(playerList, state?.players || [], state?.selfPlayerId || null);
+    renderPlayerList(
+      playerList,
+      state?.players || [],
+      state?.selfPlayerId || null,
+      !!state?.isLead,
+      (playerId) => socket.emit(ROOM_EVENTS.ROOM_REMOVE_PLAYER, { playerId })
+    );
 
     // buttons
     const isLead = !!state?.isLead;
@@ -271,6 +277,12 @@ export function initLobby(socket) {
     setError(payload?.message || "Room error");
   });
 
+  socket.on(ROOM_SERVER_EVENTS.ROOM_KICKED, (payload) => {
+    enterChoiceMode();
+    setError(payload?.message || "You were removed from the room");
+    showScreen("lobby");
+  });
+
   socket.on(ROOM_SERVER_EVENTS.SESSION_NAME, (payload) => {
     currentUsername = String(payload?.name || "").trim();
     updateCurrentUsernameUI();
@@ -377,7 +389,13 @@ export function initLobby(socket) {
   }
 }
 
-function renderPlayerList(container, players, selfPlayerId = null) {
+function renderPlayerList(
+  container,
+  players,
+  selfPlayerId = null,
+  canRemove = false,
+  onRemove = null
+) {
   container.innerHTML = "";
   for (const p of players || []) {
     const li = document.createElement("li");
@@ -391,7 +409,18 @@ function renderPlayerList(container, players, selfPlayerId = null) {
     if (p.isBot) label += " (bot)";
     if (p.isReady !== undefined) label += ready ? " ✅" : " ⏳";
 
-    li.textContent = label;
+    const text = document.createElement("span");
+    text.textContent = label;
+    li.appendChild(text);
+
+    if (canRemove && !isSelf) {
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "remove-player-btn";
+      removeBtn.textContent = "Remove";
+      removeBtn.addEventListener("click", () => onRemove?.(p.id));
+      li.appendChild(removeBtn);
+    }
 
     if (lead) li.classList.add("lead");
     container.appendChild(li);
