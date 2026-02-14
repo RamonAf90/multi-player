@@ -112,7 +112,7 @@ function handleCreateRoom(socket) {
   socket.join(code);
   setRoomCode(socket, code);
 
-  socket.emit("room:joined", lobby.getState(socket.id));
+  socket.emit("room:joined", getRoomStateForSocket(rooms.get(code), socket.id));
   broadcastRoomState(code);
 }
 
@@ -148,7 +148,7 @@ function handleRoomRestore(socket) {
       playerId: result.player.id,
     });
   } else {
-    socket.emit("room:joined", room.lobby.getState(socket.id));
+    socket.emit("room:joined", getRoomStateForSocket(room, socket.id));
   }
   broadcastRoomState(reservation.roomCode);
 }
@@ -175,7 +175,7 @@ function handleJoinRoom(socket, payload) {
   socket.join(code);
   setRoomCode(socket, code);
 
-  socket.emit("room:joined", room.lobby.getState(socket.id));
+  socket.emit("room:joined", getRoomStateForSocket(room, socket.id));
   broadcastRoomState(code);
 }
 
@@ -507,8 +507,18 @@ function broadcastRoomState(code) {
 
   for (const p of room.lobby.players.values()) {
     if (!p.socketId) continue;
-    io.to(p.socketId).emit("room:state", room.lobby.getState(p.socketId));
+    io.to(p.socketId).emit("room:state", getRoomStateForSocket(room, p.socketId));
   }
+}
+
+function getRoomStateForSocket(room, socketId) {
+  const state = room.lobby.getState(socketId);
+  const phase = room.gameState
+    ? room.gameState.phase === "ended"
+      ? "ended"
+      : "running"
+    : "lobby";
+  return { ...state, phase };
 }
 
 function normalizeSessionKey(raw) {

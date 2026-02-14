@@ -124,11 +124,13 @@ export function initLobby(socket) {
     if (roomCodeEl && state?.roomCode) roomCodeEl.textContent = state.roomCode;
 
     // render players
+    const roomPhase = String(state?.phase || "lobby");
+    const isLobbyPhase = roomPhase === "lobby";
     renderPlayerList(
       playerList,
       state?.players || [],
       state?.selfPlayerId || null,
-      !!state?.isLead,
+      !!state?.isLead && isLobbyPhase,
       (playerId) => socket.emit(ROOM_EVENTS.ROOM_REMOVE_PLAYER, { playerId })
     );
 
@@ -137,21 +139,21 @@ export function initLobby(socket) {
     const canStart = !!state?.canStart;
 
     if (readyBtn) {
-      readyBtn.classList.remove("hidden");
+      readyBtn.classList.toggle("hidden", !isLobbyPhase);
       readyBtn.disabled = false;
       readyBtn.textContent = myReady ? "Unready" : "Ready";
     }
 
     if (startBtn) {
       // Only the lead should see Start Game to avoid confusion.
-      startBtn.classList.toggle("hidden", !isLead);
-      startBtn.disabled = !(isLead && canStart);
+      startBtn.classList.toggle("hidden", !isLobbyPhase || !isLead);
+      startBtn.disabled = !(isLobbyPhase && isLead && canStart);
     }
 
     if (addBotBtn) {
       // Only lead can add bots; hide for others to avoid misleading affordance.
-      addBotBtn.classList.toggle("hidden", !isLead);
-      addBotBtn.disabled = !isLead;
+      addBotBtn.classList.toggle("hidden", !isLobbyPhase || !isLead);
+      addBotBtn.disabled = !(isLobbyPhase && isLead);
     }
 
     // legacy ready-button compatibility: map it to start (old UI)

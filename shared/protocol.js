@@ -50,6 +50,7 @@ export const SERVER_EVENTS = {
  * @typedef {Object} LobbyStatePayload
  * @property {LobbyPlayer[]} players
  * @property {boolean} canStart - true if 2-4 players and current client is lead
+ * @property {"lobby"|"running"|"ended"} [phase]
  */
 
 /**
