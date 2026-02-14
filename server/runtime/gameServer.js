@@ -60,9 +60,15 @@ export function createGameServer(socketServer) {
     socket.on("chat:send", (payload) => handleChat(socket, payload));
 
     socket.on(EVENTS.INPUT, (payload) => {
-      if (!gameState || !sim) return;
+      if (!sim) return;
 
-      sim.applyPlayerInput(gameState, payload);
+      const code = getRoomCode(socket);
+      if (!code) return;
+
+      const room = rooms.get(code);
+      if (!room || !room.gameState || room.paused) return;
+
+      sim.applyPlayerInput(room.gameState, payload);
     });
 
     socket.on("disconnect", () => handleDisconnect(socket));
@@ -467,6 +473,11 @@ function stopRoom(code) {
   if (!room) return;
   const winner = room.gameState?.winner || null;
 
+  let snapshot = null;
+  if (room.gameState && sim) {
+    snapshot = sim.getSnapshot(room.gameState);
+  }
+  
   if (room.loopId) {
     clearInterval(room.loopId);
     room.loopId = null;
@@ -476,6 +487,7 @@ function stopRoom(code) {
   room.pausedBy = null;
 
   io.to(code).emit(SERVER_EVENTS.GAME_END, {
+    snapshot,
     roomCode: code,
     winner,
     next: "lobby",

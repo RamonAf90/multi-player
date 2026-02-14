@@ -22,3 +22,5 @@ build/
 .cursor/
 
 test-results/
+
+testSim.js

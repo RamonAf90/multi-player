@@ -6,7 +6,7 @@ import {
   //resumeRenderer,
   stopRenderer,
 } from "./game/renderer.js";
-import { initHUD, updateHUD, resetHUD } from "./game/hud.js";
+import { initHUD, resetHUD } from "./game/hud.js";
 import { initDOMRenderer, renderSnapshot, resetRenderer } from "./game/domRenderer.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
 import { initJoinForm } from "./ui/join.js";
@@ -166,7 +166,7 @@ function gameLoop(dt) {
 
 // Server handles moving
 
-  updateHUD(dt);
+  //updateHUD(dt);
 }
 
 /* ---------------- Player Death ---------------- */

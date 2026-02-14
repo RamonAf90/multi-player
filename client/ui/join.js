@@ -6,6 +6,7 @@
 // leads to server error. import in index.html instead. import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
+import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 
 const SESSION_KEY_STORAGE = "mp.sessionKey";
 const AUTO_RECONNECT_STORAGE = "mp.autoReconnect";
@@ -95,7 +96,7 @@ export function initJoinForm({ onJoined }) {
       resetLogo();
       setBusy(false);
       socket.disconnect();
-      gameSocket = null; // reset global socket on  failure
+      //gameSocket = null; // reset global socket on  failure
       showError(payload?.message || "Join failed");
     });
 
