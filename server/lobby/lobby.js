@@ -170,6 +170,9 @@ export class RoomLobby {
   }
 
   getState(forSocketId) {
+    const selfPlayerId = forSocketId
+      ? this.socketToPlayer.get(forSocketId) || null
+      : null;
     return {
       roomCode: this.roomCode,
       players: Array.from(this.players.values()).map((p) => ({
@@ -181,6 +184,7 @@ export class RoomLobby {
       })),
       canStart: forSocketId ? this.canStart(forSocketId) : false,
       isLead: forSocketId ? this.isLead(forSocketId) : false,
+      selfPlayerId,
     };
   }
 

@@ -109,7 +109,7 @@ export function initLobby(socket) {
     if (roomCodeEl && state?.roomCode) roomCodeEl.textContent = state.roomCode;
 
     // render players
-    renderPlayerList(playerList, state?.players || []);
+    renderPlayerList(playerList, state?.players || [], state?.selfPlayerId || null);
 
     // buttons
     const isLead = !!state?.isLead;
@@ -377,14 +377,16 @@ export function initLobby(socket) {
   }
 }
 
-function renderPlayerList(container, players) {
+function renderPlayerList(container, players, selfPlayerId = null) {
   container.innerHTML = "";
   for (const p of players || []) {
     const li = document.createElement("li");
 
     const lead = !!p.isLead;
     const ready = p.isReady === true; // may be undefined in legacy mode
+    const isSelf = !!selfPlayerId && p.id === selfPlayerId;
     let label = p.name;
+    if (isSelf) label += " (you)";
     if (lead) label += " (lead)";
     if (p.isBot) label += " (bot)";
     if (p.isReady !== undefined) label += ready ? " ✅" : " ⏳";
