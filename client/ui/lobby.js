@@ -128,6 +128,8 @@ export function initLobby(socket) {
     }
 
     if (addBotBtn) {
+      // Only lead can add bots; hide for others to avoid misleading affordance.
+      addBotBtn.classList.toggle("hidden", !isLead);
       addBotBtn.disabled = !isLead;
     }
 
