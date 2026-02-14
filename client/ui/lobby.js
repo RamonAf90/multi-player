@@ -114,6 +114,8 @@ export function initLobby(socket) {
     }
 
     if (startBtn) {
+      // Only the lead should see Start Game to avoid confusion.
+      startBtn.classList.toggle("hidden", !isLead);
       startBtn.disabled = !(isLead && canStart);
     }
 
