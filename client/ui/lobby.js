@@ -198,16 +198,15 @@ export function initLobby(socket) {
 
   leaveBtn?.addEventListener("click", () => {
     if (!inRoom) {
-      // Already in choice mode, go back to join screen by disconnecting.
-      socket.disconnect();
-      showScreen("join");
+      // Already in lobby choice mode.
+      showScreen("lobby");
       return;
     }
 
     socket.emit(ROOM_EVENTS.ROOM_LEAVE);
-    // Clean reset UX: go back to join screen (fresh join flow)
-    socket.disconnect();
-    showScreen("join");
+    // Keep active session/name and return to lobby choice view.
+    enterChoiceMode();
+    showScreen("lobby");
   });
 
   // Pause menu transport hooks (UI actions + room sync events).
