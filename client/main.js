@@ -142,8 +142,8 @@ function startGame(socket, snapshot, playerId) {
     renderSnapshot(snapshot);
   })
 
-  socket.on(SERVER_EVENTS.GAME_END, ({ winner }) => {
-    onGameEnd(winner);
+  socket.on(SERVER_EVENTS.GAME_END, ({ snapshot }) => {
+    onGameEnd(snapshot.winner);
   });
 
   //setPlayerPosition(cx, cy);

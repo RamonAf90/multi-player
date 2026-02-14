@@ -1,4 +1,5 @@
-/*import { placeBomb, renderExplosion } from "./domRenderer.js";
+/* SERVER NEEDS TO HANDLE BOMBS
+import { placeBomb, renderExplosion } from "./domRenderer.js";
 import { playSound } from "./sound.js";
 
 

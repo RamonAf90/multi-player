@@ -7,6 +7,7 @@ import { setLives, setScore, setTimer } from "./hud.js";
  * @param {object} snapshot - server game snapshot
  * @param {string} myPlayerId - socker/player id for this client
  */
+/*
 export function applySnapshot(snapshot, myPlayerId) {
     if (!snapshot) return;
 
@@ -32,3 +33,4 @@ export function applySnapshot(snapshot, myPlayerId) {
     setLives(me.lives);
     setScore(me.score);
 }
+*/

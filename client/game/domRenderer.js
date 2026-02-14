@@ -1,16 +1,15 @@
-//import { CELL, getGrid } from "./blocks.js";
-import { CELL } from "../../shared/constants.js";
+
+import { CELL, GRID_SIZE, CELL_SIZE } from "../../shared/constants.js";
 import { setLives, setScore, setTimer } from "./hud.js";
 import { playSound } from "./sound.js";
-//import { placeBombClient, renderExplosionClient } from "./bomb.js";
 
+/* MOVED TO shared/constans.js
 const GRID_SIZE = 11;
 const CELL_SIZE = 40;
+*/
 
 let gameRoot;
 let gridEl;
-// let playerEl; snapshot handles this
-// let bombEl = null; server handles this
 
 // map: "x,y" -> block element
 const blockElements = new Map();
@@ -38,8 +37,6 @@ export function initDOMRenderer() {
   gameRoot.appendChild(gridEl);
 
   createGridCells();
-  // renderBlocks();
-  //createPlayer();
 }
 
 /* ---------------- Grid ---------------- */
@@ -59,10 +56,7 @@ function createGridCells() {
 /* ---------------- Blocks ---------------- */
 
 function renderBlocks(grid) {
-  // grid comes from snapshot.grid
-  blockElements.clear();
-
-  //const grid = getGrid();
+  if (blockElements.size > 0) return; // already rendered
 
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < grid[y].length; x++) {
@@ -98,8 +92,169 @@ export function removeBlock(x, y) {
 }
 
 /* ---------------- Player ---------------- */
-/* server handles this
+function renderPlayers(players) {
 
+  players.forEach(p => {
+    let el = playerElements.get(p.id);
+
+    if (!el) {
+      // create player element once
+      el = document.createElement("div");
+      el.className = "player";
+      el.style.position = "absolute";
+      el.style.width = `${CELL_SIZE}px`;
+      el.style.height = `${CELL_SIZE}px`;
+
+      // Assign color class based on player id
+      const colors = ["red", "blue", "green", "yellow"];
+      const color = colors[p.id.charCodeAt(0) % colors.length];
+      el.classList.add(color);
+
+      gridEl.appendChild(el);
+      playerElements.set(p.id, el);
+
+      // fetch SVG once and insert it
+      fetch("./assets/player/player.svg")
+        .then(res => res.text())
+        .then(svg => {
+          el.innerHTML = svg;
+        })
+        .catch(err => {
+          console.error("Failed to load player SVG:", err);
+        });
+    }
+
+    // update player position
+    el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
+  });
+
+  // remove players no longer present
+  for (const [id, el] of playerElements.entries()) {
+    if (!players.some(p => p.id === id)) {
+      el.remove();
+      playerElements.delete(id);
+    }
+  }
+}
+
+
+/* ---------------- Bombs ---------------- */
+
+function renderBombs(bombs) {
+  const currentBombKeys = new Set();
+
+  bombs.forEach(b => {
+    const key = `${b.x},${b.y}`;
+    currentBombKeys.add(key);
+
+    if (!bombElements.has(key)) {
+      // create bomb
+      const el = document.createElement("div");
+      el.id = "bomb";
+      el.textContent = "💣";
+      el.style.position = "absolute";
+      el.style.width = `${CELL_SIZE}px`;
+      el.style.height = `${CELL_SIZE}px`;
+      el.style.transform = `translate(${b.x * CELL_SIZE}px, ${b.y * CELL_SIZE}px)`;
+
+      gridEl.appendChild(el);
+      bombElements.set(key, el);
+
+      playSound("bomb_place");
+    }
+  });
+
+  // remove bombs that no longer exist
+  for (const [key, el] of bombElements.entries()) {
+    if (!currentBombKeys.has(key)) {
+      el.remove();
+      bombElements.delete(key);
+    }
+  }
+}
+
+/* ---------------- Explosions ---------------- */
+
+const explosionElements = new Map();
+
+export function renderExplosions(cells, durationMs = 300) {
+  for (const { x, y } of cells) {
+    const key = `${x},${y}`;
+
+    // prevent duplicate rendering during same snapshot window
+    if (explosionElements.has(key)) continue;
+
+    const wrapper = document.createElement("div");
+    wrapper.style.position = "absolute";
+    wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
+
+    const el = document.createElement("div");
+    el.className = "explosion";
+
+    wrapper.appendChild(el);
+    gridEl.appendChild(wrapper);
+    explosionElements.set(key, wrapper);
+
+    // Auto-cleanup (server will stop sendind these cells next snapshot)
+    setTimeout(() => {
+      wrapper.remove();
+      explosionElements.delete(key);
+    }, durationMs);
+  }
+}
+
+
+
+/**
+ * Render the full game snapshot from the server
+ * @param {Object} snapshot - from sim.getSnapshot()
+ */
+export function renderSnapshot(snapshot) {
+  if (!gridEl) return;
+
+  if (snapshot.grid) renderBlocks(snapshot.grid);
+  if (snapshot.players) renderPlayers(snapshot.players);
+  if (snapshot.bombs) renderBombs(snapshot.bombs);
+
+  
+  if (snapshot.explosions && snapshot.explosions.length > 0) {
+    renderExplosions(snapshot.explosions);
+
+    // visual block removal
+    snapshot.explosions.forEach(({ x, y }) => {
+      removeBlock(x, y);
+    });
+  }
+
+  /** ---------------- HUD ---------------- **/
+  if (snapshot.players) {
+    const me = snapshot.players.find(p => p.id === snapshot.you);
+    if (me) {
+      setLives(me.lives);
+      setScore(me.score);
+    }
+  }
+
+  if (snapshot.timeRemaining !== undefined) {
+    setTimer(snapshot.timeRemaining);
+  }
+}
+
+export function resetRenderer() {
+  // remove all player elements
+  playerElements.forEach(el => el.remove());
+  playerElements.clear();
+
+  // remove all bombs
+  bombElements.forEach(el => el.remove());
+  bombElements.clear();
+}
+ 
+
+/* OLD FUNCTIONS 
+
+/* ---------------- Player ---------------- */
+  /* local single player version -> server authorative in multiplayer
 function createPlayer(color = "green") {
   playerEl = document.createElement("div");
   playerEl.className = `player ${color}`;
@@ -119,9 +274,8 @@ export function setPlayerPosition(x, y) {
   playerEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
 }
 */
-/* ---------------- Bomb ---------------- */
 
-/* no used anymore, server connected function below
+/* local single player bomb functions
 export function placeBomb(x, y) {
   if (bombEl) return;
 
@@ -143,90 +297,6 @@ export function hasBomb() {
   return bombEl !== null;
 }
 */
-
-// New bomb functions -> connected to server logic
-export function placeBombClient(x, y) {
-  const key = `${x},${y}`;
-  if (bombElements.has(key)) return; // already exists
-
-  const el = document.createElement("div");
-  el.className = "bomb";
-  el.textContent = "💣";
-  el.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-  gridEl.appendChild(el);
-  bombElements.set(key, el);
-
-  playSound("bomb_place");
-}
-
-export function removeBombClient(x, y) {
-  const key = `${x},${y}`;
-  const el = bombElements.get(key);
-  if (!el) return;
-
-  el.remove();
-  bombElements.delete(key);
-}
-
-//const activeExplosionCells = new Set(); // x,y
-const explosionElements = new Map();
-export function renderExplosionClient(cells, durationMs = 300) {
-  for (const { x, y } of cells) {
-    const key = `${x},${y}`;
-    if (explosionElements.has(key)) continue;
-
-    const wrapper = document.createElement("div");
-    wrapper.style.position = "absolute";
-    wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-    const el = document.createElement("div");
-    el.className = "explosion";
-
-    wrapper.appendChild(el);
-    gridEl.appendChild(wrapper);
-    explosionElements.set(key, wrapper);
-
-    setTimeout(() => {
-      wrapper.remove();
-      explosionElements.delete(key);
-    }, durationMs);
-  }
-}
-/*
-export function renderExplosionClient(cells, durationMs = 300) {
-  if (!gridEl || !cells?.length) return;
-
-  playSound("bomb_explode");
-
-  const explosionEls = [];
-
-  for (const { x, y } of cells) {
-    if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-
-    const wrapper = document.createElement("div");
-    wrapper.style.position = "absolute";
-    wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-    const el = document.createElement("div");
-    el.className = "explosion";
-
-    wrapper.appendChild(el);
-    gridEl.appendChild(wrapper);
-    explosionEls.push(wrapper);
-
-    // remove any bomb at this cell
-    removeBombClient(x, y);
-  }
-
-  // remove explosion visuals after duration
-  setTimeout(() => {
-    explosionEls.forEach(el => el.remove());
-  }, durationMs);
-}
-*/
-
-
 
 /* ---------------- Explosion ---------------- */
 /* not used anymore, server connected explosion function above
@@ -270,333 +340,3 @@ export function setPlayerMoving(isMoving) {
   playerEl.classList.toggle("moving", isMoving);
 }
 */
-
-
-/**
- * Render the full game snapshot from the server
- * @param {Object} snapshot - from sim.getSnapshot()
- */
-export function renderSnapshot(snapshot) {
-  if (!gridEl) return;
-
-  /** ---------------- Blocks ---------------- **/
-  // Only render blocks once (they don’t move)
-  if (snapshot.grid && blockElements.size === 0) {
-    snapshot.grid.forEach((row, y) => {
-      row.forEach((cell, x) => {
-        if (cell === CELL.EMPTY) return;
-
-        const el = document.createElement("div");
-        el.className = "block";
-        el.classList.add(cell === CELL.SOLID ? "solid" : "destructible");
-        el.style.position = "absolute";
-        el.style.width = `${CELL_SIZE}px`;
-        el.style.height = `${CELL_SIZE}px`;
-        el.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-        gridEl.appendChild(el);
-        blockElements.set(`${x},${y}`, el);
-      });
-    });
-  }
-
-  /** ---------------- Players ---------------- **/
-  snapshot.players.forEach(p => {
-    let el = playerElements.get(p.id);
-
-    if (!el) {
-      // create player element once
-      el = document.createElement("div");
-      el.className = "player";
-      el.style.position = "absolute";
-      el.style.width = `${CELL_SIZE}px`;
-      el.style.height = `${CELL_SIZE}px`;
-      //el.style.backgroundColor = "red"; // temporary color, replace with SVG if needed
-      // Assign color class based on player id
-      const colors = ["red", "blue", "green", "yellow"];
-      const color = colors[p.id.charCodeAt(0) % colors.length];
-      el.classList.add(color);
-
-      gridEl.appendChild(el);
-      playerElements.set(p.id, el);
-
-      // fetch SVG once and insert it
-      fetch("./assets/player/player.svg")
-        .then(res => res.text())
-        .then(svg => {
-          el.innerHTML = svg;
-        })
-        .catch(err => {
-          console.error("Failed to load player SVG:", err);
-          el.style.backgroundColor = "red"; // fallback
-        });
-    }
-
-    // update player position
-    el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
-  });
-
-  // remove players no longer present
-  for (const [id, el] of playerElements.entries()) {
-    if (!snapshot.players.some(p => p.id === id)) {
-      el.remove();
-      playerElements.delete(id);
-    }
-  }
-
-  /** ---------------- Bombs ---------------- **/
-  const currentBombKeys = new Set();
-  snapshot.bombs.forEach(b => {
-    const key = `${b.x},${b.y}`;
-    currentBombKeys.add(key);
-
-    if (!bombElements.has(key)) {
-      // create bomb
-      const el = document.createElement("div");
-      el.className = "bomb";
-      el.textContent = "💣";
-      el.style.position = "absolute";
-      el.style.width = `${CELL_SIZE}px`;
-      el.style.height = `${CELL_SIZE}px`;
-      el.style.transform = `translate(${b.x * CELL_SIZE}px, ${b.y * CELL_SIZE}px)`;
-
-      gridEl.appendChild(el);
-      bombElements.set(key, el);
-
-      playSound("bomb_place");
-    }
-  });
-
-  // remove bombs that no longer exist
-  for (const key of bombElements.keys()) {
-    if (!currentBombKeys.has(key)) {
-      const [x, y] = key.split(",").map(Number);
-      const el = bombElements.get(key);
-      if (el) el.remove();
-      bombElements.delete(key);
-    }
-  }
-
-  /** ---------------- Explosions ---------------- **/
-  if (snapshot.explosions && snapshot.explosions.length > 0) {
-  renderExplosionClient(snapshot.explosions);
-
-  snapshot.explosions.forEach(({ x, y }) => {
-    removeBlock(x, y);
-  });
-}
-
-  /*
-  if (snapshot.explosions) {
-    console.log("explosion!")
-    snapshot.explosions.forEach(({ x, y }) => {
-      console.log("for loop");
-      const key = `${x},${y}`;
-      if (activeExplosionCells.has(key)) {
-        console.log("return called")
-        return;
-      } 
-
-      activeExplosionCells.add(key);
-
-      renderExplosionClient([{ x, y }]);
-
-      // remove destructible block visually
-      removeBlock(x, y);
-
-      // cleanup after animation
-      setTimeout(() => {
-        activeExplosionCells.delete(key);
-      }, 300);
-    });
-  }
-    */
-
-  /** ---------------- HUD ---------------- **/
-  if (snapshot.players) {
-    const me = snapshot.players.find(p => p.id === snapshot.you);
-    if (me) {
-      setLives(me.lives);
-      setScore(me.score);
-    }
-  }
-
-  if (snapshot.timeRemaining !== undefined) {
-    setTimer(snapshot.timeRemaining);
-  }
-}
-/*
-export function renderSnapshot(snapshot) {
-  if (!gridEl) return;
-
-    // only render blocks ONCE 
-  if (snapshot.grid && blockElements.size === 0) {
-    snapshot.grid.forEach((row, y) => {
-      row.forEach((cell, x) => {
-        if (cell === CELL.EMPTY) return;
-
-        const el = document.createElement("div");
-        el.className = `block ${cell === CELL.SOLID ? "solid" : "destructible"}`;
-        el.style.position = "absolute";
-        el.style.width = `${CELL_SIZE}px`;
-        el.style.height = `${CELL_SIZE}px`;
-        el.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-        gridEl.appendChild(el);
-        blockElements.set(`${x},${y}`, el);
-      });
-    });
-  }
-
-  // players: create if not exists, then only update position
-  snapshot.players.forEach(p => {
-    let el = playerElements.get(p.id);
-
-    if (!el) {
-      // create element once
-      el = document.createElement("div");
-      el.className = "player";
-      el.style.position = "absolute";
-      el.style.width = `${CELL_SIZE}px`;
-      el.style.height = `${CELL_SIZE}px`;
-      el.style.backgroundColor = "red"; // temp
-
-      gridEl.appendChild(el);
-      playerElements.set(p.id, el);
-    }
-    el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
-  });
-
-  // remove players no longer present
-  for (const [id, el] of playerElements.entries()) {
-    if (!snapshot.players.some(p => p.id === id)) {
-      el.remove();
-      playerElements.delete(id);
-    }
-  }
-
-  // handle bombs
-  if (snapshot.bombs) {
-    const currentBombKeys = new Set();
-
-    snapshot.bombs.forEach(b => {
-      const key = `${b.x},${b.y}`;
-      currentBombKeys.add(key);
-
-      if (!bombElements.has(key)) {
-        placeBombClient(b.x, b.y);
-      }
-    });
-
-    // remove bombs that no longer exist
-    for (const key of bombElements.keys()) {
-      if (!currentBombKeys.has(key)) {
-        const [x, y] = key.split(",").map(Number);
-        removeBombClient(x, y);
-      }
-    }
-  }
-
-  // handle explosions
-  if (snapshot.explosions) {
-    renderExplosionClient(snapshot.explosions);
-  }
-
-  // HUD
-
-}
-*/
-/* OLD LAGGY VERSION
-export function renderSnapshot(snapshot) {
-  if (!gridEl) return;
-
-  // Render the grid
-  if (snapshot.grid) {
-    renderBlocks(snapshot.grid);
-  }
-
-  // Render all players
-  if (snapshot.players) {
-    snapshot.players.forEach(p => {
-      let el = playerElements.get(p.id);
-
-      // Create player element if it doesn't exist
-      if (!el) {
-        el = document.createElement("div");
-        el.className = "player";
-
-        // Assign color based on player id hash
-        const colors = ["green", "blue", "red", "yellow"];
-        const color = colors[p.id.charCodeAt(0) % colors.length];
-        el.classList.add(color);
-
-        fetch("./assets/player/player.svg")
-        .then(res => res.text())
-        .then(svg => {
-          el.innerHTML = svg;
-        });
-      }
-
-      playerElements.set(p.id, el);
-      gridEl.appendChild(el);
-
-      // update position
-      el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
-    });
-  }
-
-  // Remove players that no longer exist
-  for (const [id, el] of playerElements.entries()) {
-    if (!snapshot.players.some(p => p.id === id)) {
-      el.remove();
-      playerElements.delete(id);
-    }
-  }
-
-  // Render bombs
-  const currentBombKeys = new Set();
-  if (snapshot.bombs) {
-    snapshot.bombs.forEach(b => {
-      const key = `${b.x}, ${b.y}`;
-      currentBombKeys.add(key);
-      if(!bombElements.has(key)) placeBombClient(b.x, b.y);
-    });
-  }
-
-  // Remove bombs that no longer exist in snapshot
-  for (const key of bombElements.keys()) {
-    if (!currentBombKeys.has(key)) {
-      const [x, y] = key.split(",").map(Number);
-      removeBombClient(x, y);
-    }
-  }
-
-  // Render explosions
-  if (snapshot.explosions) {
-    renderExplosionClient(snapshot.explosions);
-  }
-
-  if (snapshot.players) {
-    const me = snapshot.players.find(p => p.id === snapshot.you);
-    if (me) {
-      setLives(me.lives);
-      setScore(me.score)
-    }
-  }
-
-  if (snapshot.timeRemaining !== undefined) {
-    setTimer(snapshot.timeRemaining);
-  }
-}
- */
-
-export function resetRenderer() {
-  // remove all player elements
-  playerElements.forEach(el => el.remove());
-  playerElements.clear();
-
-  // remove all bombs
-  bombElements.forEach(el => el.remove());
-  bombElements.clear();
-}
- 

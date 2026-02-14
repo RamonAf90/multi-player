@@ -284,6 +284,7 @@ function handleRename(socket, payload) {
     socket.emit("room:err", { message: "Name is required" });
     return;
   }
+
   if (nextName.length > 20) {
     socket.emit("room:err", { message: "Name must be 20 characters or less" });
     return;

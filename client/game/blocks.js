@@ -1,4 +1,4 @@
-/* server handles grid creation
+/* SERVER NEEDS TO HANDLE GRID CREATION
 const GRID_SIZE = 11;
 
 export const CELL = {
