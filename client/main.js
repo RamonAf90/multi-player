@@ -8,16 +8,7 @@ import {
 } from "./game/renderer.js";
 import { initHUD, updateHUD, resetHUD } from "./game/hud.js";
 import { initDOMRenderer, renderSnapshot, resetRenderer } from "./game/domRenderer.js";
-/* OLD BOMB LOGIC import {
-  tryPlaceBomb,
-  updateBomb,
-  getExplosionCells,
-  clearExplosion,
-} from "./game/bomb.js";
- */
-// import { initBlocks, getCell, CELL } from "./game/blocks.js";
 import { initSounds, unlockSounds, playSound } from "./game/sound.js";
-//import { setPlayerMoving } from "./game/domRenderer.js";
 import { initJoinForm } from "./ui/join.js";
 import { initLobby } from "./ui/lobby.js";
 import { SERVER_EVENTS } from "/shared/protocol.js";
@@ -27,24 +18,6 @@ import { SERVER_EVENTS } from "/shared/protocol.js";
 let gameRunning = false;
 let paused = false;
 let gameSocket = null;
-
-/* Server determines positions, lives and speed
-// player cell position
-let cx = 1;
-let cy = 1;
-
-// movement state
-let moving = false;
-let tx = 1;
-let ty = 1;
-let moveProgress = 0;
-
-// movement speed
-const MOVE_SPEED = 6;
-
-// player lives
-let lives = 3;
-*/
 
 /* ---------------- Bootstrap ---------------- */
 
@@ -114,16 +87,6 @@ function startGame(socket, snapshot, playerId) {
 
   showScreen("game");
 
-  /*
-  cx = 0;
-  cy = 0;
-  tx = 0;
-  ty = 0;
-  moving = false;
-  moveProgress = 0;
-  lives = 3;
-  */
-
   // reset renderer state
 
   resetRenderer();
@@ -137,7 +100,6 @@ function startGame(socket, snapshot, playerId) {
 
   // Listen to authoratice server updates
   socket.on(SERVER_EVENTS.GAME_STATE, ({ snapshot }) => {
-    // console.log("Snapshot arrived", snapshot);
     // snapshot contains all players, bombs, explosions
     renderSnapshot(snapshot);
   })
@@ -172,34 +134,9 @@ function onGameEnd(winner) {
   showScreen("join");
 }
 
-/* ---------------- Movement ---------------- */
-/*
-function tryStartMove(dx, dy) {
-  if (moving) return;
-
-  const nx = cx + dx;
-  const ny = cy + dy;
-
-  if (getCell(nx, ny) !== CELL.EMPTY) return;
-
-  tx = nx;
-  ty = ny;
-  moveProgress = 0;
-  moving = true;
-  setPlayerMoving(true);
-}
-
-function getPlayerCell() {
-  return moving ? { x: tx, y: ty } : { x: cx, y: cy };
-}
-*/
 /* ---------------- Game Loop ---------------- */
 
-let frameCount = 0; // temporary
 function gameLoop(dt) {
-  console.log("gameloop called");
- // frameCount++;
-  //if (frameCount % 60 === 0) console.log("Frame:", frameCount);
   if (!gameSocket || paused) return;
 
   // collect input
@@ -227,72 +164,14 @@ function gameLoop(dt) {
     return;
   }
 
-/* Server handles this
-  if (!moving) {
-    if (isKeyPressed("ArrowUp")) tryStartMove(0, -1);
-    else if (isKeyPressed("ArrowDown")) tryStartMove(0, 1);
-    else if (isKeyPressed("ArrowLeft")) tryStartMove(-1, 0);
-    else if (isKeyPressed("ArrowRight")) tryStartMove(1, 0);
-  }
+// Server handles moving
 
-  if (moving) {
-    moveProgress += dt * MOVE_SPEED;
-
-    if (moveProgress >= 1) {
-      cx = tx;
-      cy = ty;
-      moving = false;
-      moveProgress = 0;
-      setPlayerPosition(cx, cy);
-      setPlayerMoving(false);
-    } else {
-      setPlayerPosition(
-        cx + (tx - cx) * moveProgress,
-        cy + (ty - cy) * moveProgress
-      );
-    }
-  }
-
-  if (isKeyPressed("Space")) {
-    tryPlaceBomb(cx, cy);
-  }
-
-  updateBomb(dt);
-
-  const explosionCells = getExplosionCells();
-  if (explosionCells.length > 0) {
-    const { x, y } = getPlayerCell();
-    if (explosionCells.some((c) => c.x === x && c.y === y)) {
-      onPlayerDeath();
-      clearExplosion();
-    }
-  }
-  */
   updateHUD(dt);
 }
 
 /* ---------------- Player Death ---------------- */
+// handling moved to dom renderer (visual) and server (logic)
 
-/* Server handles this
-function onPlayerDeath() {
-  playSound("player_die");
-  lives--;
-  setLives(lives);
-
-  if (lives <= 0) {
-    onGameEnd("lose");
-    return;
-  }
-
-  cx = 0;
-  cy = 0;
-  tx = 0;
-  ty = 0;
-  moving = false;
-  moveProgress = 0;
-  setPlayerPosition(cx, cy);
-}
-*/
 /* ---------------- Helpers ---------------- */
 /*
 function generateRoomCode() {

@@ -16,6 +16,7 @@ const blockElements = new Map();
 
 // map: playerId -> player element
 const playerElements = new Map();
+const previousPlayerAlive = new Map();
 
 // map: "x,y" -> bomb element
 const bombElements = new Map();
@@ -124,17 +125,40 @@ function renderPlayers(players) {
         });
     }
 
+    // Detect death transition
+    const wasAlive = previousPlayerAlive.get(p.id);
+    if (wasAlive && !p.alive && el) {
+      handlePlayerDeathVisual(p, el);
+    }
+
     // update player position
     el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
+
+    // Track current alive status
+    previousPlayerAlive.set(p.id, p.alive);
   });
 
-  // remove players no longer present
+  // remove players no longer present in snapshot
   for (const [id, el] of playerElements.entries()) {
     if (!players.some(p => p.id === id)) {
       el.remove();
       playerElements.delete(id);
+      previousPlayerAlive.delete(id);
     }
   }
+}
+
+function handlePlayerDeathVisual(player, el) {
+  playSound("player_die");
+
+  // Optional: death animation
+  el.classList.add("dead");
+
+  // Optional: fade out / remove after delay
+  setTimeout(() => {
+    el.remove();
+    playerElements.delete(player.id);
+  }, 500);
 }
 
 
