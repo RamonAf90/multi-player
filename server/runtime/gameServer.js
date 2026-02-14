@@ -426,15 +426,26 @@ function handleRemovePlayer(socket, payload) {
 function handleStart(socket) {
 
   const code = getRoomCode(socket);
-  if (!code) return;
+  if (!code) {
+    return;
+  } 
 
   const room = rooms.get(code);
-  if (!room) return;
+  if (!room) {
+    return;
+  }
 
-  if (room.gameState) return;
+  if (room.gameState) {
+    return;
+  }
 
-  if (!room.lobby.canStart(socket.id)) return;
-  if (!sim) return;
+  if (!room.lobby.canStart(socket.id)) {
+    return;
+  } 
+
+  if (!sim) {
+    return
+  }
 
   const players = room.lobby.getPlayersForGame();
 

@@ -71,7 +71,6 @@ export function applyPlayerInput(state, input) {
     if (state.phase !== "running") return;
     
     const playerId = input.playerId;
-    console.log(playerId)
     
     const player = state.players.find(p => p.id === playerId);
     if (!player) {

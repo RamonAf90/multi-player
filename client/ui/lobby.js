@@ -213,6 +213,8 @@ export function initLobby(socket) {
 
   startBtn?.addEventListener("click", () => {
     if (!inRoom) return;
+
+    socket.emit(EVENTS.START);
   });
 
   addBotBtn?.addEventListener("click", () => {

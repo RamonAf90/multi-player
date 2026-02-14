@@ -52,7 +52,6 @@ function triggerExplosion(state, bomb) {
         cells,
         timer: 0,
     });
-    console.log("Explosion cells", cells);
     damagePlayers(state, cells, bomb.ownerId);
 }
 

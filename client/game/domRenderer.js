@@ -82,8 +82,6 @@ function renderBlocks(grid) {
  * Remove a destructible block from DOM (after explosion)
  */
 export function removeBlock(x, y) {
-  console.log("remove block called")
-  console.log("REMOVE BLOCK:", x, y, "map has:", [...blockElements.keys()]);
   const key = `${x},${y}`;
   const el = blockElements.get(key);
   if (!el) return;

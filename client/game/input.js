@@ -19,7 +19,6 @@ const VALID_KEYS = [
  * Initialize keyboard input listeners
  */
 export function initInput() {
-  console.log("initInput called"); // temporary
   window.addEventListener("keydown", onKeyDown);
   window.addEventListener("keyup", onKeyUp);
 }

@@ -68,19 +68,13 @@ export function getCell(grid, x, y) {
 }
 
 export function destroyBlock(state, x, y) {
-    console.log("destroyBlock called")
     const grid = state.grid.cells;
     if (!isInside(grid, x, y)) {
-        console.log("return called");
         return false;
     }
 
-    console.log("DESTROY BLOCK", x, y);
-    console.log("BEFORE:", state.grid.cells[y][x]); 
-
     if (grid[y][x] === CELL.DESTRUCTIBLE) {
         grid[y][x] = CELL.EMPTY;
-        console.log("AFTER:", state.grid.cells[y][x]);
         return true;
     }
     return false;
