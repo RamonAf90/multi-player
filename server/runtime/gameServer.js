@@ -60,17 +60,9 @@ export function createGameServer(socketServer) {
     socket.on("chat:send", (payload) => handleChat(socket, payload));
 
     socket.on(EVENTS.INPUT, (payload) => {
-      //console.log("INPUT: ", payload); // temporary log for testing
       if (!gameState || !sim) return;
 
       sim.applyPlayerInput(gameState, payload);
-
-      /*
-      // Broadcast updated snapshot to all connected clients
-      io.emit(SERVER_EVENTS.GAME_STATE, {
-        snapshot: sim.getSnapshot(gameState, null)
-      });
-      */
     });
 
     socket.on("disconnect", () => handleDisconnect(socket));
