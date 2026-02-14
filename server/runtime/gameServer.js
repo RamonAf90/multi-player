@@ -3,6 +3,7 @@
  * Keeps old events but routes gameplay per room.
  */
 
+import { randomUUID } from "crypto";
 import { EVENTS, SERVER_EVENTS } from "../../shared/protocol.js";
 import { ROOM_EVENTS, ROOM_SERVER_EVENTS } from "../../shared/events.js";
 import { RoomLobby, generateUniqueRoomCode } from "../lobby/lobby.js";
@@ -20,11 +21,14 @@ let io = null;
 
 // --- Session registry (socketId -> name) ---
 const sessions = new Map();
+// --- Reconnect reservation (sessionKey -> reservation) ---
+const reconnectReservations = new Map();
 
 // --- Rooms (roomCode -> { lobby, gameState, loopId }) ---
 const rooms = new Map();
 
 const TICK_MS = 50;
+const RECONNECT_GRACE_MS = 30000;
 
 export function createGameServer(socketServer) {
   io = socketServer;
@@ -35,6 +39,7 @@ export function createGameServer(socketServer) {
 
     socket.on(ROOM_EVENTS.ROOM_CREATE, () => handleCreateRoom(socket));
     socket.on(ROOM_EVENTS.ROOM_JOIN, (payload) => handleJoinRoom(socket, payload));
+    socket.on(ROOM_EVENTS.ROOM_RESTORE, () => handleRoomRestore(socket));
     socket.on(ROOM_EVENTS.ROOM_LEAVE, () => handleLeaveRoom(socket));
     socket.on(ROOM_EVENTS.ROOM_RENAME, (payload) => handleRename(socket, payload));
     socket.on(ROOM_EVENTS.ROOM_REMOVE_PLAYER, (payload) => handleRemovePlayer(socket, payload));
@@ -64,8 +69,9 @@ function handleSessionJoin(socket, payload) {
     return;
   }
 
-  sessions.set(socket.id, { name });
-  socket.emit(SERVER_EVENTS.JOIN_OK, { name });
+  const sessionKey = normalizeSessionKey(payload?.sessionKey);
+  sessions.set(socket.id, { name, sessionKey });
+  socket.emit(SERVER_EVENTS.JOIN_OK, { name, sessionKey });
   socket.emit(ROOM_SERVER_EVENTS.SESSION_NAME, { name });
 }
 
@@ -95,7 +101,7 @@ function handleCreateRoom(socket) {
   const code = generateUniqueRoomCode(new Set(rooms.keys()));
   const lobby = new RoomLobby(code);
 
-  const add = lobby.addHuman(socket.id, session.name);
+  const add = lobby.addHuman(socket.id, session.name, session.sessionKey);
   if (!add.ok) {
     socket.emit("room:err", { message: add.message });
     return;
@@ -108,6 +114,43 @@ function handleCreateRoom(socket) {
 
   socket.emit("room:joined", lobby.getState(socket.id));
   broadcastRoomState(code);
+}
+
+function handleRoomRestore(socket) {
+  const session = sessions.get(socket.id);
+  if (!session?.sessionKey) return;
+
+  const reservation = reconnectReservations.get(session.sessionKey);
+  if (!reservation) return;
+  if (Date.now() > reservation.expiresAt) {
+    clearReconnectReservation(session.sessionKey);
+    return;
+  }
+
+  const room = rooms.get(reservation.roomCode);
+  if (!room) {
+    clearReconnectReservation(session.sessionKey);
+    return;
+  }
+
+  const result = room.lobby.reconnectPlayer(reservation.playerId, socket.id, session.name);
+  if (!result.ok) {
+    clearReconnectReservation(session.sessionKey);
+    return;
+  }
+
+  clearReconnectReservation(session.sessionKey);
+  socket.join(reservation.roomCode);
+  setRoomCode(socket, reservation.roomCode);
+  if (room.gameState && sim?.getSnapshot) {
+    io.to(socket.id).emit(SERVER_EVENTS.GAME_START, {
+      snapshot: sim.getSnapshot(room.gameState),
+      playerId: result.player.id,
+    });
+  } else {
+    socket.emit("room:joined", room.lobby.getState(socket.id));
+  }
+  broadcastRoomState(reservation.roomCode);
 }
 
 function handleJoinRoom(socket, payload) {
@@ -123,7 +166,7 @@ function handleJoinRoom(socket, payload) {
     return;
   }
 
-  const add = room.lobby.addHuman(socket.id, session.name);
+  const add = room.lobby.addHuman(socket.id, session.name, session.sessionKey);
   if (!add.ok) {
     socket.emit("room:err", { message: add.message });
     return;
@@ -143,7 +186,8 @@ function handleLeaveRoom(socket) {
   const room = rooms.get(code);
   if (!room) return;
 
-  room.lobby.removeBySocket(socket.id);
+  const removed = room.lobby.removeBySocket(socket.id);
+  if (removed?.sessionKey) clearReconnectReservation(removed.sessionKey);
 
   socket.leave(code);
   clearRoomCode(socket);
@@ -196,7 +240,26 @@ function handleRename(socket, payload) {
 }
 
 function handleDisconnect(socket) {
-   handleLeaveRoom(socket);
+  const code = getRoomCode(socket);
+  const session = sessions.get(socket.id);
+  if (code && session?.sessionKey) {
+    const room = rooms.get(code);
+    if (room) {
+      const disconnected = room.lobby.markDisconnectedBySocket(socket.id);
+      if (disconnected) {
+        clearRoomCode(socket);
+        reserveReconnect(session.sessionKey, {
+          roomCode: code,
+          playerId: disconnected.id,
+        });
+        broadcastRoomState(code);
+      } else {
+        handleLeaveRoom(socket);
+      }
+    }
+  } else {
+    handleLeaveRoom(socket);
+  }
   sessions.delete(socket.id);
 }
 
@@ -253,6 +316,7 @@ function handleRemovePlayer(socket, payload) {
 
   const removed = room.lobby.removeByPlayerId(targetId);
   if (!removed) return;
+  if (removed.sessionKey) clearReconnectReservation(removed.sessionKey);
 
   if (removed.socketId) {
     const targetSocket = io.sockets.sockets.get(removed.socketId);
@@ -445,4 +509,48 @@ function broadcastRoomState(code) {
     if (!p.socketId) continue;
     io.to(p.socketId).emit("room:state", room.lobby.getState(p.socketId));
   }
+}
+
+function normalizeSessionKey(raw) {
+  const input = String(raw || "").trim();
+  if (input.length >= 8 && input.length <= 128) return input;
+  return randomUUID();
+}
+
+function clearReconnectReservation(sessionKey) {
+  const existing = reconnectReservations.get(sessionKey);
+  if (!existing) return;
+  if (existing.timeoutId) clearTimeout(existing.timeoutId);
+  reconnectReservations.delete(sessionKey);
+}
+
+function reserveReconnect(sessionKey, { roomCode, playerId }) {
+  clearReconnectReservation(sessionKey);
+  const timeoutId = setTimeout(() => {
+    const reservation = reconnectReservations.get(sessionKey);
+    if (!reservation) return;
+    const room = rooms.get(reservation.roomCode);
+    if (!room) {
+      reconnectReservations.delete(sessionKey);
+      return;
+    }
+    const player = room.lobby.players.get(reservation.playerId);
+    if (player && !player.socketId) {
+      room.lobby.removeByPlayerId(player.id);
+      if (room.lobby.playerCount === 0) {
+        if (room.gameState) stopRoom(reservation.roomCode);
+        rooms.delete(reservation.roomCode);
+      } else {
+        broadcastRoomState(reservation.roomCode);
+      }
+    }
+    reconnectReservations.delete(sessionKey);
+  }, RECONNECT_GRACE_MS);
+
+  reconnectReservations.set(sessionKey, {
+    roomCode,
+    playerId,
+    expiresAt: Date.now() + RECONNECT_GRACE_MS,
+    timeoutId,
+  });
 }

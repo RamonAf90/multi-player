@@ -7,6 +7,7 @@
 export const ROOM_EVENTS = {
   ROOM_CREATE: "room:create",
   ROOM_JOIN: "room:join",
+  ROOM_RESTORE: "room:restore",
   ROOM_LEAVE: "room:leave",
   ROOM_RENAME: "room:rename",
   ROOM_REMOVE_PLAYER: "room:player:remove",

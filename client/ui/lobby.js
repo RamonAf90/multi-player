@@ -7,6 +7,9 @@ import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { ROOM_EVENTS, ROOM_SERVER_EVENTS } from "/shared/events.js";
 import { getCurrentScreen, showScreen } from "./screens.js";
 
+const AUTO_RECONNECT_STORAGE = "mp.autoReconnect";
+const AUTO_RECONNECT_NAME_STORAGE = "mp.autoReconnectName";
+
 export function initLobby(socket) {
   // --- Phase 1: choice ---
   const createSection = document.getElementById("create-section");
@@ -64,6 +67,18 @@ export function initLobby(socket) {
 
   // Initial state: only create/join visible
   enterChoiceMode();
+
+  window.addEventListener("beforeunload", () => {
+    if (inRoom) {
+      sessionStorage.setItem(AUTO_RECONNECT_STORAGE, "1");
+      if (currentUsername) {
+        sessionStorage.setItem(AUTO_RECONNECT_NAME_STORAGE, currentUsername);
+      }
+    } else {
+      sessionStorage.removeItem(AUTO_RECONNECT_STORAGE);
+      sessionStorage.removeItem(AUTO_RECONNECT_NAME_STORAGE);
+    }
+  });
 
   // ----------------------------
   // UI: Phase transitions
@@ -292,6 +307,9 @@ export function initLobby(socket) {
     appendChat(payload);
   });
 
+  // Attempt room restore after reconnecting with same session key.
+  socket.emit(ROOM_EVENTS.ROOM_RESTORE);
+
   // ----------------------------
   // Socket listeners (legacy single-lobby compatibility)
   // ----------------------------
@@ -407,6 +425,7 @@ function renderPlayerList(
     if (isSelf) label += " (you)";
     if (lead) label += " (lead)";
     if (p.isBot) label += " (bot)";
+    if (p.isDisconnected) label += " (reconnecting)";
     if (p.isReady !== undefined) label += ready ? " ✅" : " ⏳";
 
     const text = document.createElement("span");

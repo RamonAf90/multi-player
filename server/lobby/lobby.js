@@ -43,7 +43,7 @@ export class RoomLobby {
     this.botCounter = 0;
   }
 
-  addHuman(socketId, name) {
+  addHuman(socketId, name, sessionKey = null) {
     const trimmed = String(name || "").trim();
     if (!trimmed) return { ok: false, message: "Name is required" };
     if (trimmed.length > 20)
@@ -66,6 +66,7 @@ export class RoomLobby {
       id: randomUUID(),
       name: trimmed,
       socketId,
+      sessionKey,
       isLead: isFirst,
       isReady: false,
       isBot: false,
@@ -122,6 +123,31 @@ export class RoomLobby {
     }
 
     return player;
+  }
+
+  markDisconnectedBySocket(socketId) {
+    const pid = this.socketToPlayer.get(socketId);
+    if (!pid) return null;
+
+    const player = this.players.get(pid);
+    if (!player || player.isBot) return null;
+
+    this.socketToPlayer.delete(socketId);
+    player.socketId = null;
+    // Disconnected humans must re-ready on return.
+    player.isReady = false;
+    return player;
+  }
+
+  reconnectPlayer(playerId, socketId, name) {
+    const player = this.players.get(playerId);
+    if (!player || player.isBot) return { ok: false, message: "Player not found" };
+    if (player.socketId) return { ok: false, message: "Player already connected" };
+
+    player.socketId = socketId;
+    if (name) player.name = String(name).trim() || player.name;
+    this.socketToPlayer.set(socketId, player.id);
+    return { ok: true, player };
   }
 
   setReady(socketId, ready) {
@@ -187,6 +213,7 @@ export class RoomLobby {
         isLead: p.isLead,
         isReady: p.isReady,
         isBot: p.isBot,
+        isDisconnected: !p.isBot && !p.socketId,
       })),
       canStart: forSocketId ? this.canStart(forSocketId) : false,
       isLead: forSocketId ? this.isLead(forSocketId) : false,

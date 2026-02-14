@@ -7,6 +7,10 @@ import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
 
+const SESSION_KEY_STORAGE = "mp.sessionKey";
+const AUTO_RECONNECT_STORAGE = "mp.autoReconnect";
+const AUTO_RECONNECT_NAME_STORAGE = "mp.autoReconnectName";
+
 export function initJoinForm({ onJoined }) {
   const nameInput = document.getElementById("player-name-input");
   const joinButton = document.getElementById("join-button");
@@ -15,22 +19,29 @@ export function initJoinForm({ onJoined }) {
   if (!nameInput || !joinButton) return;
 
   const defaultLabel = joinButton.textContent || "start";
+  let connecting = false;
 
   joinButton.addEventListener("click", handleJoin);
   nameInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") handleJoin();
   });
 
+  // Only auto-reconnect on same-tab refresh after in-room unload.
+  const shouldAutoReconnect = sessionStorage.getItem(AUTO_RECONNECT_STORAGE) === "1";
+  const reconnectName = String(sessionStorage.getItem(AUTO_RECONNECT_NAME_STORAGE) || "").trim();
+  if (shouldAutoReconnect && reconnectName) {
+    sessionStorage.removeItem(AUTO_RECONNECT_STORAGE);
+    connectToServer(reconnectName, { silentRestore: true });
+  }
+
   function handleJoin() {
+    if (connecting) return;
     const name = nameInput.value.trim();
 
     if (!name) {
       showError("Please enter your name");
       return;
     }
-
-    setBusy(true);
-    showError("");
 
     // --- Trigger animation ---
     if (logoWrapper) {
@@ -47,18 +58,33 @@ export function initJoinForm({ onJoined }) {
     }, 1990);
   }
 
-  function connectToServer(name) {
+  function connectToServer(name, options = {}) {
+    if (connecting) return;
+    connecting = true;
+    setBusy(true);
+    showError("");
+
+    if (options.silentRestore) {
+      resetLogo();
+    }
+
     const serverUrl = getServerUrl();
     const socket = io(serverUrl, { autoConnect: true });
+    const sessionKey = getOrCreateSessionKey();
 
     socket.on("connect", () => {
-      socket.emit(EVENTS.JOIN, { name });
+      socket.emit(EVENTS.JOIN, { name, sessionKey });
     });
 
     socket.on(SERVER_EVENTS.JOIN_OK, (payload) => {
       socket.__sessionName = String(payload?.name || "").trim();
+      if (payload?.sessionKey) {
+        setSessionKey(payload.sessionKey);
+      }
+      connecting = false;
       resetLogo();
       setBusy(false);
+      sessionStorage.removeItem(AUTO_RECONNECT_NAME_STORAGE);
       // Only session registration happened here.
       // Room create/join happens in lobby screen.
       showScreen("lobby");
@@ -66,6 +92,7 @@ export function initJoinForm({ onJoined }) {
     });
 
     socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {
+      connecting = false;
       resetLogo();
       setBusy(false);
       socket.disconnect();
@@ -73,10 +100,13 @@ export function initJoinForm({ onJoined }) {
     });
 
     socket.on("connect_error", () => {
+      connecting = false;
       resetLogo();
       setBusy(false);
       socket.disconnect();
-      showError("Could not connect to server");
+      if (!options.silentRestore) {
+        showError("Could not connect to server");
+      }
     });
   }
 
@@ -108,3 +138,17 @@ function showError(message) {
   }
   el.textContent = message;
 }
+
+function getOrCreateSessionKey() {
+  const existing = localStorage.getItem(SESSION_KEY_STORAGE);
+  if (existing && existing.length >= 8) return existing;
+  const created = crypto.randomUUID();
+  localStorage.setItem(SESSION_KEY_STORAGE, created);
+  return created;
+}
+
+function setSessionKey(value) {
+  const key = String(value || "").trim();
+  if (key.length >= 8) localStorage.setItem(SESSION_KEY_STORAGE, key);
+}
+

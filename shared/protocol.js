@@ -35,9 +35,9 @@ export const SERVER_EVENTS = {
 
 // --- Payload shapes ---
 
-/** @typedef {{ name: string }} JoinPayload */
+/** @typedef {{ name: string, sessionKey?: string }} JoinPayload */
 /** @typedef {{ message: string }} JoinErrPayload */
-/** @typedef {{ playerId: string, name: string }} JoinOkPayload */
+/** @typedef {{ playerId: string, name: string, sessionKey?: string }} JoinOkPayload */
 
 /**
  * @typedef {Object} LobbyPlayer
