@@ -194,43 +194,6 @@ function handleJoinRoom(socket, payload) {
 
   socket.emit("room:joined", getRoomStateForSocket(room, socket.id));
   broadcastRoomState(code);
-/* BRANCH CODE
-  const players = lobby.getPlayersForGame().map((p) => ({
-    id: p.id,
-    name: p.name,
-  }));
-
-  try {
-    gameState = sim.createGame(players);
-  } catch (e) {
-    console.error("createGame failed:", e);
-    socket.emit(SERVER_EVENTS.JOIN_ERR, {
-      message: "Failed to create game",
-    });
-    return;
-  }
-
-  const snapshot = sim.getSnapshot(gameState);
-
-  /**
- * Broadcast GAME_START to all clients
- * 
- * Include both:
- * - snapshot: initial game state from the sim
- * - playerId: the socket's assigned player ID
- * 
- * This ensures each client knows which player they control
- 
-  for (const [socketId, player] of lobby.players) {
-    const snapshot = sim.getSnapshot(gameState, player.id); // pass viewerId
-    io.to(socketId).emit(SERVER_EVENTS.GAME_START, {
-      snapshot, 
-      playerId: player.id,
-    });
-  }
-
-  gameLoopId = setInterval(tick, TICK_MS);
-*/
 }
 
 function handleLeaveRoom(socket) {
@@ -252,25 +215,6 @@ function handleLeaveRoom(socket) {
     }
     rooms.delete(code);
     return;
-/* BRANCH CODE
-const SNAPSHOT_HZ = 15;
-let lastSnapshotTime = 0;
-
-function tick() {
-  if (!gameState || !sim) return;
-
-  sim.updateGame(gameState, TICK_MS / 1000);
-
-  const now = Date.now();
-  if (now - lastSnapshotTime > 1000 / SNAPSHOT_HZ) {
-    lastSnapshotTime = now;
-    const snapshot = sim.getSnapshot(gameState);
-    io.emit(SERVER_EVENTS.GAME_STATE, { snapshot });
-  }
-  
-  if (gameState.phase === "ended") {
-    stopGame();
-    */
   }
 
   broadcastRoomState(code);
