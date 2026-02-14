@@ -26,6 +26,8 @@ export const SERVER_EVENTS = {
   GAME_START: "game:start",
   GAME_STATE: "game:state",
   GAME_END: "game:end",
+  // Menu/system announcements (pause/resume/quit actor updates)
+  SYSTEM_MESSAGE: "system:message",
   // Disconnect / reconnect
   PLAYER_LEFT: "player:left",
   PLAYER_JOINED: "player:joined",
@@ -54,4 +56,18 @@ export const SERVER_EVENTS = {
  * @typedef {Object} GameStartPayload
  * @property {Object} snapshot - initial game state from sim
  * @property {string} playerId - this client's player id
+ */
+
+/**
+ * @typedef {Object} GameEndPayload
+ * @property {string} roomCode
+ * @property {string|null} winner
+ * @property {"lobby"} next
+ */
+
+/**
+ * @typedef {Object} SystemMessagePayload
+ * @property {"pause" | "resume" | "quit"} action
+ * @property {{ id: string, name: string }} actor
+ * @property {string} message
  */

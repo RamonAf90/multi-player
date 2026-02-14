@@ -40,6 +40,9 @@ export function createGameServer(socketServer) {
     socket.on("lobby:bot:add", () => handleAddBot(socket));
 
     socket.on(EVENTS.START, () => handleStart(socket));
+    socket.on(EVENTS.PAUSE, () => handlePause(socket));
+    socket.on(EVENTS.RESUME, () => handleResume(socket));
+    socket.on(EVENTS.QUIT, () => handleQuit(socket));
 
     socket.on("chat:send", (payload) => handleChat(socket, payload));
 
@@ -94,7 +97,7 @@ function handleCreateRoom(socket) {
     return;
   }
 
-  rooms.set(code, { lobby, gameState: null, loopId: null });
+  rooms.set(code, { lobby, gameState: null, loopId: null, pausedBy: null });
 
   socket.join(code);
   setRoomCode(socket, code);
@@ -205,10 +208,16 @@ function handleStart(socket) {
   const players = room.lobby.getPlayersForGame();
 
   room.gameState = sim.createGame(players);
+  room.pausedBy = null;
 
   const snapshot = sim.getSnapshot(room.gameState);
-
-  io.to(code).emit(SERVER_EVENTS.GAME_START, { snapshot });
+  for (const p of room.lobby.players.values()) {
+    if (!p.socketId) continue;
+    io.to(p.socketId).emit(SERVER_EVENTS.GAME_START, {
+      snapshot,
+      playerId: p.id,
+    });
+  }
 
   room.loopId = setInterval(() => tickRoom(code), TICK_MS);
 }
@@ -216,6 +225,7 @@ function handleStart(socket) {
 function tickRoom(code) {
   const room = rooms.get(code);
   if (!room || !room.gameState) return;
+  if (room.pausedBy) return;
 
   sim.updateGame(room.gameState, TICK_MS / 1000);
   const snapshot = sim.getSnapshot(room.gameState);
@@ -230,6 +240,7 @@ function tickRoom(code) {
 function stopRoom(code) {
   const room = rooms.get(code);
   if (!room) return;
+  const winner = room.gameState?.winner || null;
 
   if (room.loopId) {
     clearInterval(room.loopId);
@@ -237,9 +248,79 @@ function stopRoom(code) {
   }
 
   room.gameState = null;
+  room.pausedBy = null;
 
-  io.to(code).emit(SERVER_EVENTS.GAME_END, {});
+  io.to(code).emit(SERVER_EVENTS.GAME_END, {
+    roomCode: code,
+    winner,
+    next: "lobby",
+  });
+  // Reset all connected clients in the room back to lobby state.
+  broadcastRoomState(code);
 }
+
+function getRoomPlayerBySocket(room, socket) {
+  const pid = room?.lobby?.socketToPlayer?.get(socket.id);
+  if (!pid) return null;
+  return room.lobby.players.get(pid) || null;
+}
+
+function emitSystemMessage(code, action, player) {
+  if (!player) return;
+  const payload = {
+    action,
+    actor: { id: player.id, name: player.name },
+    message: `${player.name} ${action}${action === "pause" ? "d" : action === "resume" ? "d" : " the game"}`,
+  };
+  io.to(code).emit(SERVER_EVENTS.SYSTEM_MESSAGE, payload);
+  // Keep compatibility with existing chat renderers until dedicated UI handling is added.
+  io.to(code).emit("chat:message", {
+    name: "System",
+    message: payload.message,
+    ts: Date.now(),
+    type: "system",
+    actor: payload.actor,
+    action,
+  });
+}
+
+function handlePause(socket) {
+  const code = getRoomCode(socket);
+  if (!code) return;
+  const room = rooms.get(code);
+  if (!room || !room.gameState) return;
+
+  const player = getRoomPlayerBySocket(room, socket);
+  if (!player) return;
+
+  room.pausedBy = player.id;
+  emitSystemMessage(code, "pause", player);
+}
+
+function handleResume(socket) {
+  const code = getRoomCode(socket);
+  if (!code) return;
+  const room = rooms.get(code);
+  if (!room || !room.gameState) return;
+
+  const player = getRoomPlayerBySocket(room, socket);
+  if (!player) return;
+
+  room.pausedBy = null;
+  emitSystemMessage(code, "resume", player);
+}
+
+function handleQuit(socket) {
+  const code = getRoomCode(socket);
+  if (!code) return;
+  const room = rooms.get(code);
+  if (!room) return;
+
+  const player = getRoomPlayerBySocket(room, socket);
+  if (player) emitSystemMessage(code, "quit", player);
+  handleLeaveRoom(socket);
+}
+
 
 /* =========================================================
    CHAT

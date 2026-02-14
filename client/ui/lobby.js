@@ -5,7 +5,7 @@
 
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { ROOM_EVENTS, ROOM_SERVER_EVENTS } from "/shared/events.js";
-import { showScreen } from "./screens.js";
+import { getCurrentScreen, showScreen } from "./screens.js";
 
 export function initLobby(socket) {
   // --- Phase 1: choice ---
@@ -42,6 +42,8 @@ export function initLobby(socket) {
   const gameChatMessages = document.getElementById("game-chat-messages");
   const gameChatInput = document.getElementById("game-chat-input");
   const gameChatSendBtn = document.getElementById("game-chat-send-btn");
+  const resumeBtn = document.getElementById("resume-button");
+  const quitBtn = document.getElementById("quit-button");
 
   const lobbyError = document.getElementById("lobby-error");
 
@@ -106,6 +108,7 @@ export function initLobby(socket) {
     const canStart = !!state?.canStart;
 
     if (readyBtn) {
+      readyBtn.classList.remove("hidden");
       readyBtn.disabled = false;
       readyBtn.textContent = myReady ? "Unready" : "Ready";
     }
@@ -189,6 +192,22 @@ export function initLobby(socket) {
     showScreen("join");
   });
 
+  // Pause menu transport hooks (UI actions + room sync events).
+  resumeBtn?.addEventListener("click", () => {
+    socket.emit(EVENTS.RESUME);
+    showScreen("game");
+  });
+  quitBtn?.addEventListener("click", () => {
+    socket.emit(EVENTS.QUIT);
+    enterChoiceMode();
+    showScreen("lobby");
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Escape" && !e.repeat && getCurrentScreen() === "game") {
+      socket.emit(EVENTS.PAUSE);
+    }
+  });
+
   // Legacy button click (older HTML)
   legacyReadyButton?.addEventListener("click", () => {
     socket.emit(EVENTS.START);
@@ -221,16 +240,11 @@ export function initLobby(socket) {
   // ----------------------------
 
   socket.on(ROOM_SERVER_EVENTS.ROOM_JOINED, (state) => {
-    // Joining a room should reset ready state
     myReady = false;
     enterRoomMode(state);
   });
 
   socket.on(ROOM_SERVER_EVENTS.ROOM_STATE, (state) => {
-    if (!inRoom) {
-      // If server pushes room state, treat it as we're in room.
-      myReady = !!myReady; // keep local toggle
-    }
     enterRoomMode(state);
   });
 
@@ -273,6 +287,11 @@ export function initLobby(socket) {
         detail: { socket, snapshot: payload.snapshot },
       })
     );
+  });
+
+  socket.on(SERVER_EVENTS.GAME_END, () => {
+    // Server contract: match ended, return everyone to lobby room view.
+    showScreen("lobby");
   });
 
   socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {
@@ -335,7 +354,6 @@ function renderPlayerList(container, players) {
 
     const lead = !!p.isLead;
     const ready = p.isReady === true; // may be undefined in legacy mode
-
     let label = p.name;
     if (lead) label += " (lead)";
     if (p.isBot) label += " (bot)";
