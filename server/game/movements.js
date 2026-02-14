@@ -1,9 +1,7 @@
-
-
-/* ---------------- Direction map ---------------- */
-
 import { CELL } from "../../shared/constants.js";
 import { getCell } from "./grid.js";
+
+/* ---------------- Direction map ---------------- */
 
 const DIRS = {
     up: { dx: 0, dy: -1 },
@@ -24,13 +22,6 @@ export function movePlayer(state, player, direction) {
     const nx = player.x + dir.dx;
     const ny = player.y + dir.dy;
 
-    //temporary
-console.log(
-  "MOVE CHECK",
-  nx,
-  ny,
-  getCell(state.grid.cells, nx, ny)
-);
     // Blocked by grid
     if (getCell(state.grid.cells, nx, ny) !== CELL.EMPTY) return;
 

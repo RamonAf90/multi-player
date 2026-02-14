@@ -1,11 +1,5 @@
-import { CELL } from "../../shared/constants.js"
+import { CELL, BOMB_DELAY, EXPLOSION_DURATION, EXPLOSION_RANGE } from "../../shared/constants.js"
 import { destroyBlock, getCell } from "./grid.js";
-
-/* -------------- Constants --------------- */
-
-const BOMB_DELAY = 3; // seconds until explosion
-const EXPLOSION_RANGE = 2; // tiles in each direction
-const EXPLOSION_DURATION = 0.3; // seconds explosion persists
 
 /* -------------- Bomb placement ------------- */
 

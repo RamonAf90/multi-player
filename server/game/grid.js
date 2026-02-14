@@ -1,4 +1,3 @@
-// Change to ../shared/constants.js when ready
 import { CELL } from "../../shared/constants.js";
 
 /**
