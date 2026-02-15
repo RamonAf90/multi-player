@@ -101,10 +101,10 @@ Render will build and run the service using:
 ## Winning logic
 - Each player starts with **3 lives**
 - Players earn point when their bomb hits an opponent
-- The game ends when either: 
-      1. Only one player is alive → winner declared 
-      2. All players are dead → draw 
-      3. Time limit (180s) is reached → winner is player with highest score 
+- The game ends when either:   
+1. Only one player is alive → winner declared   
+2. All players are dead → draw   
+3. Time limit (180s) is reached → winner is player with highest score 
 - If multiple players tie in lives and score, the game declares a tie
 
 ## Bonus functionality
