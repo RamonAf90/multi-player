@@ -348,10 +348,8 @@ export function initLobby(socket) {
     );
   });
 
-  socket.on(SERVER_EVENTS.GAME_END, () => {
-    // Server contract: match ended, return everyone to lobby room view.
-    showScreen("lobby");
-  });
+  // NOTE: GAME_END screen timing is controlled in client/main.js.
+  // Lobby still updates from ROOM_STATE after match stop.
 
   socket.on(SERVER_EVENTS.JOIN_ERR, (payload) => {
     setError(payload?.message || "Error");

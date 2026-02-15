@@ -395,6 +395,45 @@ button:hover {
   position: relative;
 }
 
+.win-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.win-overlay-card {
+  min-width: 320px;
+  max-width: 520px;
+  padding: 22px 28px;
+  border-radius: 14px;
+  text-align: center;
+  background: linear-gradient(180deg, #1f1f1f, #151515);
+  border: 1px solid #3a2d1c;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.win-overlay-title {
+  font-family: "Bangers", cursive;
+  letter-spacing: 2px;
+  color: #ff9800;
+  font-size: 34px;
+  margin-bottom: 10px;
+  text-shadow: 0 0 8px rgba(255, 152, 0, 0.25);
+}
+
+.win-overlay-text {
+  font-size: 22px;
+  font-weight: 700;
+  color: #f2f2f2;
+}
+
 /* Game Grid */
 #game-grid {
   position: relative;

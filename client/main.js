@@ -21,11 +21,18 @@ let gameSocket = null;
 let gameStateHandler = null;
 let gameEndHandler = null;
 let systemMessageHandler = null;
+let winOverlayEl = null;
+let winOverlayTitleEl = null;
+let winOverlayTextEl = null;
 
 /* ---------------- Bootstrap ---------------- */
 
 document.addEventListener("DOMContentLoaded", () => {
   showScreen("join");
+  winOverlayEl = document.getElementById("win-overlay");
+  winOverlayTitleEl = document.getElementById("win-overlay-title");
+  winOverlayTextEl = document.getElementById("win-overlay-text");
+  hideWinOverlay();
 
   // Server-backed join + lobby flow
   initJoinForm({
@@ -87,6 +94,7 @@ function startGame(socket, snapshot, playerId) {
   paused = false;
   gameSocket = socket;
   gameSocket.playerId = playerId;
+  hideWinOverlay();
 
   showScreen("game");
 
@@ -162,6 +170,7 @@ function stopGame() {
 
   stopRenderer();
   destroyInput();
+  hideWinOverlay();
   if (gameSocket) clearGameSocketListeners(gameSocket);
   gameSocket = null;
   // clearExplosion(); -> no need anymore, snapshot driven
@@ -174,11 +183,29 @@ function onGameEnd(winner) {
   pauseRenderer();
   destroyInput();
   console.log("Game ended:. Winner:", winner);
+  showWinOverlay(winner);
     // 5 seconds stay on game screen
   setTimeout(() => {
     stopGame();
     showScreen("lobby");
   }, 5000);
+}
+
+function showWinOverlay(winner) {
+  if (!winOverlayEl || !winOverlayTitleEl || !winOverlayTextEl) return;
+  const winnerName = String(winner || "").trim();
+  winOverlayTitleEl.textContent = "Game Over";
+  if (winnerName) {
+    winOverlayTextEl.textContent = `${winnerName} wins!`;
+  } else {
+    winOverlayTextEl.textContent = "Draw!";
+  }
+  winOverlayEl.classList.remove("hidden");
+}
+
+function hideWinOverlay() {
+  if (!winOverlayEl) return;
+  winOverlayEl.classList.add("hidden");
 }
 
 function clearGameSocketListeners(socket) {
