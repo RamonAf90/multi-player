@@ -96,8 +96,34 @@ export function removeBlock(x, y) {
 
 /* ---------------- Player ---------------- */
 function renderPlayers(players) {
+  const colors = ["red", "blue", "green", "yellow"];
+
+  // Track used colors
+  const usedColors = new Set();
+
+  // Mark used colors from existing alive players
+  players.forEach(p => {
+    const el = playerElements.get(p.id)
+      if (el) {
+        const colorClass = colors.find(c => el.classList.contains(c));
+        if (colorClass) usedColors.add(colorClass);
+      }
+  });
 
   players.forEach(p => {
+    // Handle dead players
+    if (!p.alive) {
+      const el = playerElements.get(p.id);
+      if (el) {
+        handlePlayerDeathVisual(p, el);
+        el.remove();
+        playerElements.delete(p.id);
+        previousPlayerAlive.delete(p.id);
+      }
+      return; // skip further updater for death players
+    }
+
+    // Handle alive players
     let el = playerElements.get(p.id);
 
     if (!el) {
@@ -108,10 +134,10 @@ function renderPlayers(players) {
       el.style.width = `${CELL_SIZE}px`;
       el.style.height = `${CELL_SIZE}px`;
 
-      // Assign color class based on player id
-      const colors = ["red", "blue", "green", "yellow"];
-      const color = colors[p.id.charCodeAt(0) % colors.length];
+      // Assign first available color
+      const color = colors.find(c => !usedColors.has(c)) || "red";
       el.classList.add(color);
+      usedColors.add(color);
 
       gridEl.appendChild(el);
       playerElements.set(p.id, el);
@@ -125,12 +151,10 @@ function renderPlayers(players) {
         .catch(err => {
           console.error("Failed to load player SVG:", err);
         });
-    }
-
-    // Detect death transition
-    const wasAlive = previousPlayerAlive.get(p.id);
-    if (wasAlive && !p.alive && el) {
-      handlePlayerDeathVisual(p, el);
+    } else {
+      // If element already exists, mark it's color as used
+      const colorClass = colors.find(c => el.classList.contains(c));
+      if (colorClass) usedColors.add(colorClass);
     }
 
     // movement detection
@@ -167,12 +191,6 @@ function handlePlayerDeathVisual(player, el) {
 
   // Optional: death animation
   el.classList.add("dead");
-
-  // Optional: fade out / remove after delay
-  setTimeout(() => {
-    el.remove();
-    playerElements.delete(player.id);
-  }, 500);
 }
 
 
@@ -309,7 +327,6 @@ function renderLeaderboardFromSnapshot(snapshot) {
     li.appendChild(stats);
 
     leaderboardListEl.appendChild(li);
-    console.log("LEADERBOARD SNAPSHOT", snapshot);
   });
 }
 
