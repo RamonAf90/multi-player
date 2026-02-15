@@ -73,14 +73,8 @@ export function applyPlayerInput(state, input) {
     const playerId = input.playerId;
     
     const player = state.players.find(p => p.id === playerId);
-    if (!player) {
-        console.log("player not found!", playerId);
-        return;
-    }
-    if (!player.alive) {
-        console.log("player not alive", playerId);
-        return
-    }
+    if (!player) return;
+    if (!player.alive) return;
 
     player.input.move = input.move;
     player.input.placeBomb = input.placeBomb

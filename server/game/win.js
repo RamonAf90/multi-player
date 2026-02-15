@@ -2,7 +2,6 @@ export function updateWinCondition(state) {
     if (state.phase !== "running") return;
 
     const alive = state.players.filter(p => p.alive);
-    console.log(alive)
 
     // One survivor -> winner
     if (alive.length === 1) {
