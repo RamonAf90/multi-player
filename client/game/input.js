@@ -55,9 +55,6 @@ function onKeyDown(event) {
   // Prevent browser doing dumb things
   event.preventDefault();
 
-  // Ignore auto-repeat
-  //if (event.repeat) return;
-
   keyState[event.code] = true;
 }
 

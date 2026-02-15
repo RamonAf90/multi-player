@@ -218,17 +218,4 @@ function gameLoop(dt) {
     gameSocket.emit("pause");
   }
 
-// Server handles moving
-
-  //updateHUD(dt);
 }
-
-/* ---------------- Player Death ---------------- */
-// handling moved to dom renderer (visual) and server (logic)
-
-/* ---------------- Helpers ---------------- */
-/*
-function generateRoomCode() {
-  return Math.random().toString(36).substring(2, 7).toUpperCase();
-}
-*/

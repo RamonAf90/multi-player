@@ -47,14 +47,3 @@ export function resetHUD() {
   setTimer(0);
 }
 
-
-// server handles this
-/**
- * Update HUD timer using delta time
- * @param {number} dt
- */
-/*
-export function updateHUD(dt) {
-  timeAccumulator += dt;
-  timerEl.textContent = Math.floor(timeAccumulator);
-}*/

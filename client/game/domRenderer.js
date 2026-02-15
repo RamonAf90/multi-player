@@ -3,11 +3,6 @@ import { CELL, GRID_SIZE, CELL_SIZE } from "../../shared/constants.js";
 import { setLives, setScore, setTimer } from "./hud.js";
 import { playSound } from "./sound.js";
 
-/* MOVED TO shared/constans.js
-const GRID_SIZE = 11;
-const CELL_SIZE = 40;
-*/
-
 let gameRoot;
 let gridEl;
 let leaderboardListEl = null;
@@ -367,94 +362,4 @@ export function resetRenderer() {
   bombElements.forEach(el => el.remove());
   bombElements.clear();
 }
- 
 
-/* OLD FUNCTIONS 
-
-/* ---------------- Player ---------------- */
-  /* local single player version -> server authorative in multiplayer
-function createPlayer(color = "green") {
-  playerEl = document.createElement("div");
-  playerEl.className = `player ${color}`;
-
-  fetch("./assets/player/player.svg")
-    .then(res => res.text())
-    .then(svg => {
-      playerEl.innerHTML = svg;
-    });
-
-  gridEl.appendChild(playerEl);
-  setPlayerPosition(0, 0);
-}
-
-export function setPlayerPosition(x, y) {
-  if (!playerEl) return;
-  playerEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-}
-*/
-
-/* local single player bomb functions
-export function placeBomb(x, y) {
-  if (bombEl) return;
-
-  bombEl = document.createElement("div");
-  bombEl.id = "bomb";
-  bombEl.textContent = "💣";
-  bombEl.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-  gridEl.appendChild(bombEl);
-}
-
-export function explodeBomb() {
-  if (!bombEl) return;
-  bombEl.remove();
-  bombEl = null;
-}
-
-export function hasBomb() {
-  return bombEl !== null;
-}
-*/
-
-/* ---------------- Explosion ---------------- */
-/* not used anymore, server connected explosion function above
-/**
- * Render explosion based on exact explosion cells.
- * @param {{x:number,y:number}[]} explosionCells
- * @param {number} durationMs
- */
-/*
-export function renderExplosion(explosionCells, durationMs = 300) {
-  if (!gridEl) return;
-
-  const explosionEls = [];
-
-  for (const { x, y } of explosionCells) {
-    if (x < 0 || y < 0 || x >= GRID_SIZE || y >= GRID_SIZE) continue;
-    explosionEls.push(createExplosionCell(x, y));
-  }
-
-  explosionEls.forEach((el) => gridEl.appendChild(el));
-
-  setTimeout(() => {
-    explosionEls.forEach((el) => el.remove());
-  }, durationMs);
-}
-
-function createExplosionCell(x, y) {
-  const wrapper = document.createElement("div");
-  wrapper.style.position = "absolute";
-  wrapper.style.transform = `translate(${x * CELL_SIZE}px, ${y * CELL_SIZE}px)`;
-
-  const el = document.createElement("div");
-  el.className = "explosion";
-
-  wrapper.appendChild(el);
-  return wrapper;
-}
-
-export function setPlayerMoving(isMoving) {
-  if (!playerEl) return;
-  playerEl.classList.toggle("moving", isMoving);
-}
-*/
