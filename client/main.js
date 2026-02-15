@@ -3,7 +3,7 @@ import { initInput, destroyInput, isKeyPressed } from "./game/input.js";
 import {
   startRenderer,
   pauseRenderer,
-  //resumeRenderer,
+  resumeRenderer,
   stopRenderer,
 } from "./game/renderer.js";
 import { initHUD, resetHUD } from "./game/hud.js";
@@ -20,6 +20,7 @@ let paused = false;
 let gameSocket = null;
 let gameStateHandler = null;
 let gameEndHandler = null;
+let systemMessageHandler = null;
 
 /* ---------------- Bootstrap ---------------- */
 
@@ -111,6 +112,41 @@ function startGame(socket, snapshot, playerId) {
   socket.on(SERVER_EVENTS.GAME_STATE, gameStateHandler);
   socket.on(SERVER_EVENTS.GAME_END, gameEndHandler);
 
+  systemMessageHandler = (payload) => {
+    if (!payload || !payload.action) return;
+
+    if (payload.action === "pause") {
+      paused = true;
+      pauseRenderer();
+      showScreen("pause");
+
+      console.log("Paused by:", payload.actor?.name);
+    }
+
+    if (payload.action === "resume") {
+      paused = false;
+      resumeRenderer();
+      initInput();
+      showScreen("game");
+    }
+
+    if (payload.action === "quit") {
+      stopGame();
+      showScreen("lobby");
+    }
+  };
+  socket.on(SERVER_EVENTS.SYSTEM_MESSAGE, systemMessageHandler);
+
+  const pauseBtn = document.getElementById("pause-btn");
+  if (pauseBtn) {
+    pauseBtn.onclick = () => {
+      if (!paused && gameSocket) {
+        gameSocket.emit("pause");
+      }
+    };
+  }
+
+
   //setPlayerPosition(cx, cy);
 
   // Render initial state immidiately
@@ -134,18 +170,25 @@ function stopGame() {
 /* -------------- Game End ----------------- */
 
 function onGameEnd(winner) {
+  paused = true;
+  pauseRenderer();
+  destroyInput();
   console.log("Game ended:. Winner:", winner);
-  stopGame();
-  // Server sends clients back to room/lobby for rematch flow.
-  showScreen("lobby");
+    // 5 seconds stay on game screen
+  setTimeout(() => {
+    stopGame();
+    showScreen("lobby");
+  }, 5000);
 }
 
 function clearGameSocketListeners(socket) {
   if (!socket) return;
   if (gameStateHandler) socket.off(SERVER_EVENTS.GAME_STATE, gameStateHandler);
   if (gameEndHandler) socket.off(SERVER_EVENTS.GAME_END, gameEndHandler);
+  if (systemMessageHandler) socket.off(SERVER_EVENTS.SYSTEM_MESSAGE, systemMessageHandler);
   gameStateHandler = null;
   gameEndHandler = null;
+  systemMessageHandler = null;
 }
 
 /* ---------------- Game Loop ---------------- */
@@ -172,10 +215,7 @@ function gameLoop(dt) {
 
   // Handle pause
   if (!paused && isKeyPressed("Escape")) {
-    paused = true;
-    pauseRenderer();
-    showScreen("pause");
-    return;
+    gameSocket.emit("pause");
   }
 
 // Server handles moving
