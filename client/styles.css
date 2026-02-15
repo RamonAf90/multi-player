@@ -906,3 +906,87 @@ button:hover {
   width: 100%;
   margin-top: 0;
 }
+
+/* ============================= */
+/* ===== GAME LEADERBOARD ====== */
+/* ============================= */
+
+.leaderboard {
+  background: linear-gradient(180deg, #1a1a1a, #121212);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow:
+    0 15px 40px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.leaderboard h3 {
+  font-family: "Bangers", cursive;
+  letter-spacing: 2px;
+  color: #ff9800;
+  margin-bottom: 18px;
+}
+
+#game-player-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+}
+
+.game-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #0e0e0e;
+  border: 1px solid #2a2a2a;
+
+  font-size: 14px;
+  transition: 0.2s ease;
+}
+
+.game-player-row:hover {
+  background: #161616;
+  border-color: #ff9800;
+}
+
+.game-player-row .rank {
+  font-weight: bold;
+  color: #ff9800;
+  min-width: 32px;
+}
+
+.game-player-row .name {
+  flex: 1;
+  text-align: left;
+}
+
+.game-player-row .stats {
+  opacity: 0.8;
+  font-size: 13px;
+}
+
+/* current player */
+.game-player-row.is-you {
+  border-color: #ff9800;
+  box-shadow: 0 0 8px rgba(255,152,0,0.3);
+}
+
+/* dead player */
+.game-player-row.is-dead {
+  opacity: 0.4;
+  text-decoration: line-through;
+}
+
+/* winner */
+.game-player-row.is-winner {
+  background: linear-gradient(90deg, #2a1f00, #1a1a1a);
+  border-color: gold;
+  color: gold;
+}

@@ -10,6 +10,7 @@ const CELL_SIZE = 40;
 
 let gameRoot;
 let gridEl;
+let leaderboardListEl = null;
 
 // map: "x,y" -> block element
 const blockElements = new Map();
@@ -27,6 +28,8 @@ const bombElements = new Map();
 export function initDOMRenderer() {
   gameRoot = document.getElementById("game-root");
   if (!gameRoot) throw new Error("game-root not found");
+
+  leaderboardListEl = document.getElementById("game-player-list") || null;
 
   gameRoot.innerHTML = "";
   blockElements.clear();
@@ -256,6 +259,58 @@ export function renderHUDFromSnapshot(snapshot) {
   }
 }
 
+/** ---------------- Leaderboard ---------------- **/
+
+function renderLeaderboardFromSnapshot(snapshot) {
+  if (!leaderboardListEl) return;
+
+  const players = Array.isArray(snapshot?.players) ? snapshot.players : [];
+  const youId = snapshot?.you || null;
+  const winnerIdOrName = snapshot?.winner || null;
+
+  // Sort: score desc, then lives desc, then name asc (stable enough)
+  const sorted = [...players].sort((a, b) => {
+    const s = (b.score ?? 0) - (a.score ?? 0);
+    if (s !== 0) return s;
+    const l = (b.lives ?? 0) - (a.lives ?? 0);
+    if (l !== 0) return l;
+    return String(a.name || "").localeCompare(String(b.name || ""));
+  });
+
+  leaderboardListEl.innerHTML = "";
+
+  sorted.forEach((p, idx) => {
+    const li = document.createElement("li");
+
+    // class hooks for CSS later (optional)
+    li.classList.add("game-player-row");
+    if (p.id === youId) li.classList.add("is-you");
+    if (p.alive === false) li.classList.add("is-dead");
+
+    // winner: server winner might be id OR name depending on implementation.
+    if (winnerIdOrName && (p.id === winnerIdOrName || p.name === winnerIdOrName)) {
+      li.classList.add("is-winner");
+    }
+
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = `#${idx + 1}`;
+
+    const name = document.createElement("span");
+    name.className = "name";
+    name.textContent = `${p.name || "Unknown"}${p.id === youId ? " (you)" : ""}`;
+
+    const stats = document.createElement("span");
+    stats.className = "stats";
+    stats.textContent = `♥ ${p.lives ?? 0} | ★ ${p.score ?? 0}`;
+
+    li.appendChild(rank);
+    li.appendChild(name);
+    li.appendChild(stats);
+
+    leaderboardListEl.appendChild(li);
+  });
+}
 
 /**
  * Render the full game snapshot from the server
@@ -280,6 +335,7 @@ export function renderSnapshot(snapshot) {
   }
 
   renderHUDFromSnapshot(snapshot);
+  renderLeaderboardFromSnapshot(snapshot);
 }
 
 export function resetRenderer() {
