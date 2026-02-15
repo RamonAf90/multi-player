@@ -7,6 +7,8 @@
 import { EVENTS, SERVER_EVENTS } from "/shared/protocol.js";
 import { showScreen } from "./screens.js";
 import { io } from "https://cdn.socket.io/4.7.5/socket.io.esm.min.js";
+import { unlockSounds } from "../game/sound.js";
+
 
 const SESSION_KEY_STORAGE = "mp.sessionKey";
 const AUTO_RECONNECT_STORAGE = "mp.autoReconnect";
@@ -37,6 +39,7 @@ export function initJoinForm({ onJoined }) {
 
   function handleJoin() {
     if (connecting) return;
+    unlockSounds();
     const name = nameInput.value.trim();
     if (!name) {
       showError("Please enter your name");

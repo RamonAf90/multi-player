@@ -17,6 +17,7 @@ const blockElements = new Map();
 // map: playerId -> player element
 const playerElements = new Map();
 const previousPlayerAlive = new Map();
+const previousPlayerPosition = new Map();
 
 // map: "x,y" -> bomb element
 const bombElements = new Map();
@@ -128,6 +129,18 @@ function renderPlayers(players) {
     if (wasAlive && !p.alive && el) {
       handlePlayerDeathVisual(p, el);
     }
+
+    // movement detection
+    const prev = previousPlayerPosition.get(p.id);
+    if (prev && (prev.x !== p.x || prev.y !== p.y)) {
+      el.classList.add("moving");
+
+      setTimeout(() => {
+        el.classList.remove("moving");
+      }, 160); // slightly above 150ms server step
+    }
+
+    previousPlayerPosition.set(p.id, { x: p.x, y: p.y });
 
     // update player position
     el.style.transform = `translate(${p.x * CELL_SIZE}px, ${p.y * CELL_SIZE}px)`;
@@ -257,6 +270,7 @@ export function renderSnapshot(snapshot) {
 
   
   if (snapshot.explosions && snapshot.explosions.length > 0) {
+    playSound("bomb_explode");
     renderExplosions(snapshot.explosions);
 
     // visual block removal
@@ -272,6 +286,8 @@ export function resetRenderer() {
   // remove all player elements
   playerElements.forEach(el => el.remove());
   playerElements.clear();
+  previousPlayerPosition.clear();
+
 
   // remove all bombs
   bombElements.forEach(el => el.remove());
