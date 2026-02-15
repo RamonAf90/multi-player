@@ -246,9 +246,7 @@ export function renderExplosions(cells, durationMs = 300) {
 export function renderHUDFromSnapshot(snapshot) {
   // Player-specific info
   if (snapshot.players) {
-    console.log("snapshot.you", snapshot.you)
     const me = snapshot.players.find(p => p.id === snapshot.you);
-    console.log("renderHUDinfo, me: ", me)
     if (me) {
       setLives(me.lives);
       setScore(me.score);

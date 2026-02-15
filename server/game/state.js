@@ -32,7 +32,9 @@ export function createGameState(players) {
                 score: 0,
                 alive: true,
                 input: {move: null, placeBomb: false},
-                moveCooldown: 0
+                moveCooldown: 0,
+                maxBombs: 5,
+                activeBombs: 0,
             };
         }),
 

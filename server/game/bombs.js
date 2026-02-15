@@ -9,6 +9,9 @@ import { destroyBlock, getCell } from "./grid.js";
 export function tryPlaceBomb(state, player) {
     if (!player.alive) return;
 
+    // Bomb limit check
+    if (player.activeBombs >= player.maxBombs) return;
+
     // Only one bomb per cell
     const occupied = state.bombs.some(
         (b) => b.x === player.x && b.y === player.y
@@ -21,6 +24,8 @@ export function tryPlaceBomb(state, player) {
         ownerId: player.id,
         timer: 0
     });
+
+    player.activeBombs++;
 }
 
 /* --------------- Update loop --------------- */
@@ -40,6 +45,13 @@ function updateBombsTimers(state, dt) {
 
         if (bomb.timer >= BOMB_DELAY) {
             triggerExplosion(state, bomb);
+
+            // refund bomb slots
+            const owner = state.players.find(p => p.id === bomb.ownerId);
+            if (owner) {
+                owner.activeBombs = Math.max(0, owner.activeBombs - 1);
+            }
+
             state.bombs.splice(i, 1);
         }
     }
@@ -97,14 +109,12 @@ function calculateExplosionCells(state, cx, cy) {
 }
 
 function damagePlayers(state, explosionCells, ownerId) {
-    console.log("damagePlayers called")
     for (const player of state.players) {
         if (!player.alive) continue;
 
         const hit = explosionCells.some(
             (c) => c.x === player.x && c.y === player.y
         );
-        console.log("hit:", hit);
 
         if (hit) {
             player.lives--;
@@ -114,7 +124,6 @@ function damagePlayers(state, explosionCells, ownerId) {
                 const owner = state.players.find(p => p.id === ownerId);
                 if (owner) {
                     owner.score++
-                    console.log("owner:", owner, "score:", owner.score);
                 }
             }
 
