@@ -18,6 +18,8 @@ import { SERVER_EVENTS } from "/shared/protocol.js";
 let gameRunning = false;
 let paused = false;
 let gameSocket = null;
+let gameStateHandler = null;
+let gameEndHandler = null;
 
 /* ---------------- Bootstrap ---------------- */
 
@@ -98,15 +100,16 @@ function startGame(socket, snapshot, playerId) {
   //setLives(lives); server handles lives
   initDOMRenderer();
 
-  // Listen to authoratice server updates
-  socket.on(SERVER_EVENTS.GAME_STATE, ({ snapshot }) => {
-    // snapshot contains all players, bombs, explosions
+  // Avoid accumulating duplicate listeners across rematches.
+  clearGameSocketListeners(socket);
+  gameStateHandler = ({ snapshot }) => {
     renderSnapshot(snapshot);
-  })
-
-  socket.on(SERVER_EVENTS.GAME_END, ({ snapshot }) => {
-    onGameEnd(snapshot.winner);
-  });
+  };
+  gameEndHandler = ({ snapshot }) => {
+    onGameEnd(snapshot?.winner ?? null);
+  };
+  socket.on(SERVER_EVENTS.GAME_STATE, gameStateHandler);
+  socket.on(SERVER_EVENTS.GAME_END, gameEndHandler);
 
   //setPlayerPosition(cx, cy);
 
@@ -123,6 +126,8 @@ function stopGame() {
 
   stopRenderer();
   destroyInput();
+  if (gameSocket) clearGameSocketListeners(gameSocket);
+  gameSocket = null;
   // clearExplosion(); -> no need anymore, snapshot driven
 }
 
@@ -131,7 +136,16 @@ function stopGame() {
 function onGameEnd(winner) {
   console.log("Game ended:. Winner:", winner);
   stopGame();
-  showScreen("join");
+  // Server sends clients back to room/lobby for rematch flow.
+  showScreen("lobby");
+}
+
+function clearGameSocketListeners(socket) {
+  if (!socket) return;
+  if (gameStateHandler) socket.off(SERVER_EVENTS.GAME_STATE, gameStateHandler);
+  if (gameEndHandler) socket.off(SERVER_EVENTS.GAME_END, gameEndHandler);
+  gameStateHandler = null;
+  gameEndHandler = null;
 }
 
 /* ---------------- Game Loop ---------------- */
