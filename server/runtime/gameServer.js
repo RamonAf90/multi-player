@@ -370,35 +370,24 @@ function handleRemovePlayer(socket, payload) {
 function handleStart(socket) {
 
   const code = getRoomCode(socket);
-  if (!code) {
-    return;
-  } 
-
+  if (!code) return;
   const room = rooms.get(code);
-  if (!room) {
-    return;
-  }
 
-  if (room.gameState) {
-    return;
-  }
+  if (!room) return;
 
-  if (!room.lobby.canStart(socket.id)) {
-    return;
-  } 
-
-  if (!sim) {
-    return
-  }
-
+  if (room.gameState) return;
+  if (!room.lobby.canStart(socket.id)) return;
+  if (!sim) return;
+  
   const players = room.lobby.getPlayersForGame();
-
   room.gameState = sim.createGame(players);
   room.pausedBy = null;
 
-  const snapshot = sim.getSnapshot(room.gameState);
   for (const p of room.lobby.players.values()) {
     if (!p.socketId) continue;
+
+    const snapshot = sim.getSnapshot(room.gameState, p.id);
+
     io.to(p.socketId).emit(SERVER_EVENTS.GAME_START, {
       snapshot,
       playerId: p.id,
@@ -414,9 +403,14 @@ function tickRoom(code) {
   if (room.pausedBy) return;
 
   sim.updateGame(room.gameState, TICK_MS / 1000);
-  const snapshot = sim.getSnapshot(room.gameState);
 
-  io.to(code).emit(SERVER_EVENTS.GAME_STATE, { snapshot });
+  for (const p of room.lobby.players.values()) {
+    if (!p.socketId) continue;
+
+    const snapshot = sim.getSnapshot(room.gameState, p.id);
+
+    io.to(p.socketId).emit(SERVER_EVENTS.GAME_STATE, { snapshot });
+  }
 
   if (room.gameState.phase === "ended") {
     stopRoom(code);
@@ -426,27 +420,32 @@ function tickRoom(code) {
 function stopRoom(code) {
   const room = rooms.get(code);
   if (!room) return;
+
   const winner = room.gameState?.winner || null;
 
-  let snapshot = null;
-  if (room.gameState && sim) {
-    snapshot = sim.getSnapshot(room.gameState);
-  }
-  
   if (room.loopId) {
     clearInterval(room.loopId);
     room.loopId = null;
   }
 
+  for (const p of room.lobby.players.values()) {
+    if (!p.socketId) continue;
+
+    const snapshot = room.gameState && sim
+    ? sim.getSnapshot(room.gameState, p.id)
+    : null;
+
+    io.to(p.socketId).emit(SERVER_EVENTS.GAME_END, {
+      snapshot,
+      roomCode: code,
+      winner,
+      next: "lobby",
+    });
+  }
+
   room.gameState = null;
   room.pausedBy = null;
 
-  io.to(code).emit(SERVER_EVENTS.GAME_END, {
-    snapshot,
-    roomCode: code,
-    winner,
-    next: "lobby",
-  });
   // Reset all connected clients in the room back to lobby state.
   broadcastRoomState(code);
 }

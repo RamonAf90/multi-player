@@ -63,7 +63,7 @@ export function getSnapshot(state, viewerId) {
         explosions: state.explosions.flatMap(e => e.cells),
         grid: state.grid.cells,
         winner: state.winner,
-        you: viewerId
+        you: viewerId ?? null
     };
 }
 

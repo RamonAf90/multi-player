@@ -97,24 +97,29 @@ function calculateExplosionCells(state, cx, cy) {
 }
 
 function damagePlayers(state, explosionCells, ownerId) {
+    console.log("damagePlayers called")
     for (const player of state.players) {
         if (!player.alive) continue;
 
         const hit = explosionCells.some(
             (c) => c.x === player.x && c.y === player.y
         );
+        console.log("hit:", hit);
 
         if (hit) {
             player.lives--;
 
+            // Award point to bomb owner (not self)
+            if (player.id !== ownerId) {
+                const owner = state.players.find(p => p.id === ownerId);
+                if (owner) {
+                    owner.score++
+                    console.log("owner:", owner, "score:", owner.score);
+                }
+            }
+
             if (player.lives <= 0){
                 player.alive = false;
-
-                // Award point to bomb owner (not self)
-                if (player.id !== ownerId) {
-                    const owner = state.players.find(p => p.id === ownerId);
-                    if (owner) owner.score++
-                }
             }
         }
     }
