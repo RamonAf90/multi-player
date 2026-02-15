@@ -4,6 +4,17 @@ Bomberman-style multiplayer web game for 2-4 players, built with:
 - Node.js + Express
 - Socket.IO
 - DOM rendering (no canvas)
+- Deployed in Render.com
+
+## Project overview
+This game allows multiple players to join the same room and compete in a Bomberman-like arena. Players move around, place bombs, and try to eliminate opponents. Key features include:
+- Real-time multiplayer gameplay (2–4 players per room)
+- Bomb placement with explosion timers
+- Scoring system: players earn points by hitting others with bombs
+- Player lives: each player has 3 lives
+- Win conditions based on lives and score
+- Draw/tie detection if multiple players are equal in lives and score
+- Multi-room support with a lead player controlling game start
 
 ## Run on Render.com
 
@@ -72,3 +83,31 @@ Render will build and run the service using:
 - Render injects `PORT`; server already uses `process.env.PORT`.
 - Free tier can sleep after inactivity. First request after sleep may take some time.
 - Use the HTTPS Render URL when sharing with other players.
+
+## Usage guide
+1. Open the game URL in browser
+2. Enter a player name
+3. Create a room (or join a room using an existing room code)
+4. Share the room code with other players
+5. Click **Ready** button
+6. Once all players are ready, the lead player clicks **Start Game**
+
+### In-game controls
+- Move: arrow keys
+- Place bomb: spacebar (each player can have up to 5 bombs active at the same time)
+- Pause button opens a menu with **Quit / Resume** options
+- In-game chat is on right side of the screen
+
+## Winning logic
+- Each player starts with **3 lives**
+- Players earn point when their bomb hits an opponent
+- The game ends when either:
+      1. Only one player is alive → winner declared
+      2. All players are dead → draw
+      3. Time limit (180s) is reached → winner is player with highest score
+- If multiple players tie in lives and score, the game declares a tie
+
+## Bonus functionality
+- Full keyboard support
+- Sound effects
+- Multi-room support
