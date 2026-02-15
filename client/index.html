@@ -117,22 +117,38 @@
 
       <!-- GAME SCREEN -->
       <section id="screen-game" class="screen hidden">
-
-        <div id="hud">
-          <div class="hud-item">Score: <span id="hud-score">0</span></div>
-          <div class="hud-item">Lives: <span id="hud-lives">3</span></div>
-          <div class="hud-item">Time: <span id="hud-timer">0</span></div>
-        </div>
-
-        <div id="game-root"></div>
-
-        <!-- In-game Chat -->
-        <div id="game-chat" class="chat game-chat">
-          <h3>Chat</h3>
-          <div id="game-chat-messages" class="chat-messages"></div>
-          <div class="chat-input">
-            <input id="game-chat-input" placeholder="Type a message..." maxlength="300" />
-            <button id="game-chat-send-btn">Send</button>
+        <div class="game-layout">
+          <!-- LEFT COLUMN -->
+          <div class="game-left">
+            <div class="leaderboard">
+              <h3>Players</h3>
+              <ul id="game-player-list"></ul>
+            </div>
+            <div class="game-controls">
+              <button id="pause-btn">Pause</button>
+              <button id="mute-btn">Mute</button>
+              <button id="leave-game-btn">Leave</button>
+            </div>
+          </div>
+          <!-- CENTER COLUMN -->
+          <div class="game-center">
+            <div id="hud">
+              <div class="hud-item">Score: <span id="hud-score">0</span></div>
+              <div class="hud-item">Lives: <span id="hud-lives">3</span></div>
+              <div class="hud-item">Time: <span id="hud-timer">0</span></div>
+            </div>
+            <div id="game-root"></div>
+          </div>
+          <!-- RIGHT COLUMN -->
+          <div class="game-right">
+            <div id="game-chat" class="chat">
+              <h3>Chat</h3>
+              <div id="game-chat-messages" class="chat-messages"></div>
+              <div class="chat-input">
+                <input id="game-chat-input" placeholder="Type a message..." maxlength="300" />
+                <button id="game-chat-send-btn">Send</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

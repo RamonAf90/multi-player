@@ -816,3 +816,93 @@ button:hover {
     width: 100%;
   }
 }
+/* ============================= */
+/* ===== GAME 3-COLUMN LAYOUT == */
+/* ============================= */
+
+.game-layout {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  gap: 30px;
+  padding: 30px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* LEFT COLUMN */
+.game-left {
+  width: 250px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.leaderboard {
+  background: linear-gradient(180deg, #1a1a1a, #121212);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow:
+    0 15px 40px rgba(0,0,0,0.6),
+    inset 0 1px 0 rgba(255,255,255,0.05);
+}
+
+.leaderboard h3 {
+  font-family: "Bangers", cursive;
+  color: #ff9800;
+  margin-bottom: 12px;
+}
+
+.leaderboard ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard li {
+  background: #111;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #333;
+}
+
+/* Controls */
+.game-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-controls button {
+  width: 100%;
+}
+
+/* CENTER COLUMN */
+.game-center {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* override old absolute HUD */
+.game-center #hud {
+  position: relative;
+  margin-bottom: 12px;
+}
+
+/* grid stays centered */
+#game-root {
+  position: relative;
+}
+
+/* RIGHT COLUMN */
+.game-right {
+  width: 300px;
+}
+
+.game-right .chat {
+  width: 100%;
+  margin-top: 0;
+}
